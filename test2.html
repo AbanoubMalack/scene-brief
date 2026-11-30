@@ -497,6 +497,15 @@ html[dir=ltr] .login-kicker{text-align:left}
 .sugg-mark{color:#e8a33d;font-size:12.5px;font-weight:600}
 
 .psl{fill:var(--text);font-size:10px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:2.5px}
+/* patch20: multi-camera */
+.pcone2{fill:#e8a33d;fill-opacity:.06;stroke:none}
+text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.cam-chips{display:inline-flex;gap:6px;align-items:center;margin-inline-start:6px}
+.cam-chip{min-width:36px;min-height:32px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);font-weight:700;position:relative;padding:0 10px;cursor:pointer}
+.cam-chip.on{background:var(--accent);color:#14161a;border-color:var(--accent)}
+.cam-chip .cam-x{position:absolute;top:-10px;inset-inline-end:-9px;background:#c0392b;color:#fff;border-radius:50%;width:28px;height:28px;font-size:15px;line-height:28px;text-align:center}
+.sc-cam{font-size:var(--t14);color:var(--text);margin-inline-start:auto}
+.sc-cam select{min-height:32px}
 </style>
 </head>
 <body>
@@ -687,7 +696,7 @@ html[dir=ltr] .login-kicker{text-align:left}
       <section class="card plan a-plan" id="p-plan" aria-labelledby="h-plan">
         <h2 id="h-plan" data-i18n="hPlan"></h2>
         <div class="src-badge"></div>
-        <div class="plan-editbar"><button type="button" class="btn line sm" id="plan-edit-toggle">تفعيل تحريك العناصر</button><span class="note">اسحب الكاميرا أو الشخص أو وحدات الإضاءة بإصبعك لتعديل أماكنها.</span></div>
+        <div class="plan-editbar"><button type="button" class="btn line sm" id="plan-edit-toggle">تفعيل تحريك العناصر</button><span class="cam-chips" id="cam-chips"></span><span class="note">اسحب الكاميرا أو الشخص أو وحدات الإضاءة بإصبعك لتعديل أماكنها.</span></div>
         <div id="plan"></div>
         <ul class="legend" id="legend"></ul>
       </section>
@@ -1115,7 +1124,7 @@ const STR = {
 const LS_KEY = "scene-brief-lang";
 let lang = "ar";
 const MODE_KEY = "scene-brief-mode";
-let mode = "photo";
+let mode = "video";   // video-first: the user's work is video; a stored choice still wins
 try{ const m0 = localStorage.getItem(MODE_KEY); if(m0 === "photo" || m0 === "video") mode = m0; }catch(e){}
 try{ const s = localStorage.getItem(LS_KEY); if(s === "ar" || s === "en") lang = s; }catch(e){}
 const t = k => STR[lang][k];
@@ -1244,7 +1253,9 @@ let FIXTURES = [
 
 /* ============ CHANGE POINT 3: room, camera, subject, window ============ */
 let ROOM    = {w:5, d:5};                     // metres
-let CAMERA  = {x:2.5, y:0.35, fov:54};        // fov in degrees, illustrative
+let CAMERAS = [{id:"A", x:2.5, y:0.35, fov:54, role:null, lens:null}];   // camera A is the main camera; up to 4 (A-D)
+let activeCam = 0;
+let CAMERA  = CAMERAS[0];                        // the active camera: cone, drafts and the analysis payload follow it
 let SUBJECT = {x:2.5, y:2.7, label:{en:"Subject, seated", ar:"الشخص، قاعد"}};
 let WINDOW  = {wall:"left", from:2.3, to:3.7};             // wall: left, right or back; from/to in metres along it
 let PATH    = [                                                // video: camera path, one entry per shot, in shooting order
@@ -1279,10 +1290,10 @@ const ratioHTML = st => st == null ? esc(t("unknown")) : st === 0 ? esc(t("refer
 
 /* the renderers read the globals above; withState draws another setup with the same code and puts the globals back */
 function withState(st, fn){
-  const keep = {ROOM, CAMERA, SUBJECT, WINDOW, FIXTURES, PATH};
-  ROOM = st.room; CAMERA = st.camera; SUBJECT = st.subject; WINDOW = st.window; FIXTURES = st.fixtures; PATH = st.path || null;
+  const keep = {ROOM, CAMERAS, activeCam, CAMERA, SUBJECT, WINDOW, FIXTURES, PATH};
+  ROOM = st.room; CAMERAS = [Object.assign({id:"A", role:null, lens:null}, st.camera)]; activeCam = 0; CAMERA = CAMERAS[0]; SUBJECT = st.subject; WINDOW = st.window; FIXTURES = st.fixtures; PATH = st.path || null;
   try{ fn(); }
-  finally{ ROOM = keep.ROOM; CAMERA = keep.CAMERA; SUBJECT = keep.SUBJECT; WINDOW = keep.WINDOW; FIXTURES = keep.FIXTURES; PATH = keep.PATH; }
+  finally{ ROOM = keep.ROOM; CAMERAS = keep.CAMERAS; activeCam = keep.activeCam; CAMERA = keep.CAMERA; SUBJECT = keep.SUBJECT; WINDOW = keep.WINDOW; FIXTURES = keep.FIXTURES; PATH = keep.PATH; }
 }
 const pathOn = () => mode === "video" && Array.isArray(PATH) && PATH.length > 0;
 const optOf = (id, v) => { const f = FIELDS.find(x => x.id === id), o = f && f.options.find(o => o.v === v); return o ? L(o) : t("unknown"); };
@@ -1447,17 +1458,24 @@ function buildPlan(elId, pid){
   const aimA = CAMERA.aim ? Math.atan2(CAMERA.aim.y - CAMERA.y, CAMERA.aim.x - CAMERA.x) : Math.PI/2, reach = 3*Math.max(ROOM.w, ROOM.d)*S;
   const coneAt = q => r1(ax + Math.cos(aimA + q)*reach) + "," + r1(ay - Math.sin(aimA + q)*reach);
   g += `<clipPath id="${pid}-room"><rect x="${r1(px(0))}" y="${r1(py(ROOM.d))}" width="${r1(ROOM.w*S)}" height="${r1(ROOM.d*S)}"/></clipPath>`;
+  CAMERAS.forEach((c, ci) => {
+    if(ci === activeCam) return;
+    const hx2 = px(c.x), hy2 = py(c.y);
+    if(!pathOn()){ const hf = c.fov/2*Math.PI/180, ddx = Math.tan(hf)*(ROOM.d - c.y)*S; g += `<polygon class="pcone2" clip-path="url(#${pid}-room)" points="${r1(hx2)},${r1(hy2)} ${r1(hx2-ddx)},${r1(far)} ${r1(hx2+ddx)},${r1(far)}"/>`; }
+    g += camIcon(hx2, hy2) + `<text class="pcam" x="${r1(hx2)}" y="${r1(hy2 - 18)}" text-anchor="middle">${c.id}</text>`;
+  });
   const pm = pathOn(), mk = pm ? pathMarkers() : null;
   if(pm) g += pathSVG(pid, mk);
   else g += `<polygon class="pcone" clip-path="url(#${pid}-room)" points="${r1(ax)},${r1(ay)} ${CAMERA.aim ? coneAt(-half) : r1(ax-dx) + "," + r1(far)} ${CAMERA.aim ? coneAt(half) : r1(ax+dx) + "," + r1(far)}"/>`;
   if(!pm) g += CAMERA.aim ? `<g transform="rotate(${r1(90 - aimA*180/Math.PI)} ${r1(ax)} ${r1(ay)})">${camIcon(ax, ay)}</g>` : camIcon(ax, ay);
+  if(!pm && CAMERAS.length > 1) g += `<text class="pcam" x="${r1(ax)}" y="${r1(ay - 18)}" text-anchor="middle">${CAMERA.id}</text>`;
   g += subjShape(px(SUBJECT.x), py(SUBJECT.y));
   g += sideLabels();
 
   const items = [];
   let e = edge(ax, 10);
   if(pm) pathLabels(items, mk);
-  if(!pm) items.push({x:e.x, anchor:e.anchor, top:ay + 14, lines:[{s:t("cam")(CAMERA.fov), cls:"pt"}]});
+  if(!pm) items.push({x:e.x, anchor:e.anchor, top:ay + 14, lines:[{s:CAMERAS.length > 1 ? t("camN")(CAMERA.id, CAMERA.fov) : t("cam")(CAMERA.fov), cls:"pt"}]});
   if(!subjOnBar){
     const wpx2 = subjWpx(), hh2 = Math.max(4, Math.min(isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6, 24));
     e = edge(px(SUBJECT.x), 12);
@@ -1493,9 +1511,10 @@ function buildPlan(elId, pid){
     g += `<text class="${l.cls}" x="${r1(it.x)}" y="${r1(it.top + 11 + i*LH)}" text-anchor="${it.anchor}">${esc(l.mono ? l.s : bidi(l.s))}</text>`;
   }));
 
-  const handles = elId === "plan" ? `<g class="plan-edit-handles"><circle class="edit-handle" data-edit="camera" cx="${r1(px(CAMERA.x))}" cy="${r1(py(CAMERA.y))}" r="18"/><circle class="edit-handle" data-edit="subject" cx="${r1(px(SUBJECT.x))}" cy="${r1(py(SUBJECT.y))}" r="18"/>${FIXTURES.map((f,i)=>`<circle class="edit-handle" data-edit="fixture" data-index="${i}" cx="${r1(px(f.x))}" cy="${r1(py(f.y))}" r="19"/>`).join("")}</g>` : "";
+  const handles = elId === "plan" ? `<g class="plan-edit-handles">${CAMERAS.map((c, ci) => `<circle class="edit-handle" data-edit="camera" data-index="${ci}" cx="${r1(px(c.x))}" cy="${r1(py(c.y))}" r="18"/>`).join("")}<circle class="edit-handle" data-edit="subject" cx="${r1(px(SUBJECT.x))}" cy="${r1(py(SUBJECT.y))}" r="18"/>${FIXTURES.map((f,i)=>`<circle class="edit-handle" data-edit="fixture" data-index="${i}" cx="${r1(px(f.x))}" cy="${r1(py(f.y))}" r="19"/>`).join("")}</g>` : "";
   document.getElementById(elId).innerHTML =
     `<svg viewBox="0 0 ${r1(VW)} ${r1(VH)}" role="img" aria-label="${esc(pm ? t("planAriaV")(FIXTURES.length, PATH.length) : t("planAria")(FIXTURES.length))}">${g}${handles}</svg>`;
+  if(elId === "plan" && typeof renderCams === "function") renderCams();
 }
 
 /* ---------- legend (same symbols and classes as the plan) ---------- */
@@ -1736,6 +1755,12 @@ Object.assign(STR.ar, {
   signOut:"خروج", loginTitle:"ابدأ صناعة المشهد", loginLead:"ادخل إلى مساحة صناعة المشهد الخاصة بك.", loginKicker:"ما قبل الإنتاج / التفكير البصري", loginTagline:"كل مشهد يبدأ برؤية.", loginDescription:"حوّل الفكرة إلى كادر، والإضاءة إلى خطة، والتفاصيل إلى مشهد جاهز للتنفيذ.", loginPreview:"معاينة محلية بدون تسجيل دخول", loginPreviewNote:"المعاينة تفتح الأدوات المحلية ومكتبة المعرفة فقط؛ التحليل والمزامنة والمراجع السحابية تظل مقفولة.", lgEmail:"الإيميل", lgPass:"الباسورد", lgGo:"دخول إلى مساحة العمل", lgMagic:"ابعتلي لينك دخول",
   refLink:"لينك (اختياري)", openFile:"افتح الملف", openLink:"افتح اللينك", kindFile:"ملف", kindLink:"لينك"
 });
+Object.assign(STR.ar, {
+  camN:(id, fov) => "كاميرا " + id + "، زاوية " + fov + "°", slCam:"الكاميرا", camAdd:"أضف كاميرا", camOne:"الكاميرا الأساسية"
+});
+Object.assign(STR.en, {
+  camN:(id, fov) => "Camera " + id + ", " + fov + "° view", slCam:"Camera", camAdd:"Add camera", camOne:"Main camera"
+});
 Object.assign(STR.en, {
   signOut:"Sign out", loginTitle:"Enter your workspace", loginLead:"Step into your own scene-making space.", loginKicker:"PRE-PRODUCTION / VISUAL THINKING", loginTagline:"Every scene starts with a vision.", loginDescription:"Turn an idea into a frame, lighting into a plan, and details into a scene ready to shoot.", loginPreview:"Explore local preview", loginPreviewNote:"Preview includes local tools and the knowledge library. Analysis, sync and cloud references remain locked.", lgEmail:"Email", lgPass:"Password", lgGo:"Enter workspace", lgMagic:"Email me a sign-in link",
   refLink:"Link (optional)", openFile:"Open file", openLink:"Open link", kindFile:"File", kindLink:"Link"
@@ -1868,7 +1893,7 @@ function shapeBits(m){
   return {
     T,
     brief:'"brief":{"location":"' + codes("location") + '" or null,"time":"' + codes("time") + '" or null,"time_note":' + T + ' or null,"mood":' + T + ' or null,"camera":null,"lenses":null,"kit":null,"blocking":' + T + ' or null' + vb + '},"suggestion":{"camera":' + T + ' or null,"lens":' + T + ' or null,"settings":' + T + ' or null,"lighting":' + T + ' or null}',
-    plan:'"lighting_plan":{"room":{"w":number,"d":number},"camera":{"x":number,"y":number,"fov":number},' + cp + '"subject":{"x":number,"y":number,"label":' + T + ' or null,"w":number or null,"d":number or null,"kind":"person|wall|object" or null,"sides":[{"label":' + T + ' or null,"x":number,"y":number,"w":number or null}, up to 4 items] or null},"window":{"wall":"left|right|back","from":number,"to":number} or null,"fixtures":[{"role":"key|fill|back|practical","name":' + T + ',"purpose":' + T + ',"principle":"' + PRINCIPLES.join("|") + '","x":number,"y":number,"h":number or null,"stops":number or null,"cct":number or null,"aim":{"x":number,"y":number} or null}]}'
+    plan:'"lighting_plan":{"room":{"w":number,"d":number},"camera":{"x":number,"y":number,"fov":number},"cameras":[{"x":number,"y":number,"fov":number,"role":"short text"}, up to 3 items] or null,' + cp + '"subject":{"x":number,"y":number,"label":' + T + ' or null,"w":number or null,"d":number or null,"kind":"person|wall|object" or null,"sides":[{"label":' + T + ' or null,"x":number,"y":number,"w":number or null}, up to 4 items] or null},"window":{"wall":"left|right|back","from":number,"to":number} or null,"fixtures":[{"role":"key|fill|back|practical","name":' + T + ',"purpose":' + T + ',"principle":"' + PRINCIPLES.join("|") + '","x":number,"y":number,"h":number or null,"stops":number or null,"cct":number or null,"aim":{"x":number,"y":number} or null}]}'
   };
 }
 /* the rule that keeps the model inside the fixed principle list and away from photometric numbers */
@@ -1888,7 +1913,7 @@ function buildPrompt(desc, refs, m){
     shape,
     'Every text field must be given in both languages as {"ar":"...","en":"..."}: Arabic in "ar", English in "en". Write the Arabic in Egyptian colloquial Arabic (عامية مصرية), the way a director talks to a crew on set: short, direct, respectful, not formal MSA and not slang. Keep technical terms, units, numbers, model names and camera settings exactly as they are (ISO, T2.8, 5600K, key light, fill, LED). mood is three words describing the mood of the photo; blocking describes where the subject sits or stands and what they do, as visible.',
     "Base lighting on what is visible or clearly inferable in the photo. Use null for anything you cannot tell. Do not invent facts about the location. brief.camera, brief.lenses and brief.kit stay null: they cannot be seen in a photo. Your recommended camera, lens, exposure and lighting for this shot go in the suggestion object instead, written as advice, never as facts about the photo.",
-    "Plan coordinates are metres on a top-down plan, estimated from the photo: x runs from the left wall to the right wall; y runs from the camera line (y = 0, the bottom edge, where the camera stands) to the far wall. room is the estimated floor size. camera is where the photo was taken from and fov its horizontal field of view in degrees. subject is the main person or object in frame. window is the main window wall, with from/to the span along that wall in metres. subject.w and subject.d are the subject's real width and depth in metres when the subject has a visible size (a wide wall, an altar screen, a sofa, a car): fill them in so the plan shows its true footprint, with kind = wall for a wide flat subject like an icon screen or a backdrop, object for furniture or a large prop, person for a human. Leave w, d and kind null only for a subject with no meaningful size. subject.sides lists up to 4 secondary elements that matter to the shot (side doors, icons, columns, furniture), each with its label, its position and its width when it has one.",
+    "Plan coordinates are metres on a top-down plan, estimated from the photo: x runs from the left wall to the right wall; y runs from the camera line (y = 0, the bottom edge, where the camera stands) to the far wall. room is the estimated floor size. camera is where the photo was taken from and fov its horizontal field of view in degrees. subject is the main person or object in frame. window is the main window wall, with from/to the span along that wall in metres. subject.w and subject.d are the subject's real width and depth in metres when the subject has a visible size (a wide wall, an altar screen, a sofa, a car): fill them in so the plan shows its true footprint, with kind = wall for a wide flat subject like an icon screen or a backdrop, object for furniture or a large prop, person for a human. Leave w, d and kind null only for a subject with no meaningful size. subject.sides lists up to 4 secondary elements that matter to the shot (side doors, icons, columns, furniture), each with its label, its position and its width when it has one. cameras: suggest up to 3 extra camera positions only when the scene clearly benefits from multi-camera coverage (a ceremony, an event, an interview with a wide and a close angle); otherwise make cameras null.",
     "fixtures: only light sources you can see or clearly infer from the light and shadows (windows, lamps, ceiling lights, screens). Roles: key = main shaping light, fill = softer light on the shadow side, back = separation light from behind the subject, practical = a lamp or screen visible in the frame. stops = brightness relative to the key in photographic stops (key = 0, dimmer sources negative). cct = colour temperature in kelvin. h = height above the floor in metres. aim = the point the light travels toward, or null for toward the subject. Keep every position inside the room: put a source outside a window on the wall at the window. List every light source that is visible or clearly shaping the light: windows, openings, chandeliers, ceiling lights, lamps, candles, screens, and daylight or warm spill coming through doors and arches. Never return an empty fixtures array while light is visible in the photo. For each source judge its quality and colour temperature and put the temperature in cct (warm lamps near 2700-3200 K, daylight near 5600 K). When the photo gives no clear clue about the time of day, choose the most likely brief.time and say how sure you are in brief.time_note (for example: low confidence, the light could be artificial).",
     principleRule(),
     "suggestion: your own recommendation for shooting here, always filled in, even when you know nothing about the user's gear. camera = the kind of camera that suits this shot (for example: a mirrorless body that handles low light well). lens = a focal length or zoom range that fits the framing (for example: a wide 16-24 mm for a wide interior). settings = practical exposure hints for this place (use a tripod, keep ISO low, the shutter speed a dim interior needs). lighting = the one or two lights worth adding or shaping here, in one short sentence. Write all four as advice for the user and never name a price.",
@@ -1945,6 +1970,7 @@ function validate(d, m){
   const c = asObj(p.camera, "lighting_plan.camera"), fov = nreq(c.fov, "camera.fov");
   if(fov < 10 || fov > 140) fail("camera.fov must be between 10 and 140 degrees");
   const camera = {x:clamp(nreq(c.x, "camera.x"), 0, w), y:clamp(nreq(c.y, "camera.y"), 0.25, dd), fov};
+  const camX = Array.isArray(p.cameras) ? p.cameras.slice(0, 3).map((cx, ci) => { try{ const q2 = "lighting_plan.cameras[" + ci + "]"; const o2 = asObj(cx, q2); const f2 = nopt(o2.fov, q2 + ".fov"); return {x:clamp(nreq(o2.x, q2 + ".x"), 0, w), y:clamp(nreq(o2.y, q2 + ".y"), 0.25, dd), fov:f2 == null ? fov : f2, role:typeof o2.role === "string" ? o2.role.slice(0, 40) : null, lens:null}; }catch(e2){ return null; } }).filter(Boolean) : null;
   const sj = asObj(p.subject, "lighting_plan.subject");
   const subject = {x:clamp(nreq(sj.x, "subject.x"), 0, w), y:clamp(nreq(sj.y, "subject.y"), 0, dd), label:bi(sj.label, "subject.label") || {ar:"الشخص", en:"Subject"},
     w:nopt(sj.w, "subject.w"), d:nopt(sj.d, "subject.d"), kind:["person","wall","object"].indexOf(sj.kind) >= 0 ? sj.kind : null,
@@ -1992,7 +2018,7 @@ function validate(d, m){
     const sg = {camera:biOpt(d.suggestion.camera), lens:biOpt(d.suggestion.lens), settings:biOpt(d.suggestion.settings), lighting:biOpt(d.suggestion.lighting)};
     if(sg.camera || sg.lens || sg.settings || sg.lighting) sugg = sg;
   }
-  return {brief, room:{w, d:dd}, camera, subject, window:win, fixtures, path, gear, sugg, tnote:tnote || null};
+  return {brief, room:{w, d:dd}, camera, cameras:camX, subject, window:win, fixtures, path, gear, sugg, tnote:tnote || null};
 }
 /* up to 5 #rrggbb colours, or null */
 function palOf(v, p){
@@ -2042,7 +2068,10 @@ function applyResult(r){
     if(f.type === "select" || f.type === "multi") f.el.value = v;
     delete f.el.dataset.touched;
   });
-  ROOM = r.room; CAMERA = r.camera; SUBJECT = r.subject; WINDOW = r.window; FIXTURES = r.fixtures;
+  ROOM = r.room;
+  CAMERAS = [Object.assign({id:"A", role:null, lens:null}, r.camera)].concat((r.cameras || []).map((c, ci) => Object.assign({id:"BCD"[ci] || "D", role:null, lens:null}, c)));
+  activeCam = 0; CAMERA = CAMERAS[0];
+  SUBJECT = r.subject; WINDOW = r.window; FIXTURES = r.fixtures;
   PATH = r.path || null;
   LINKED = Array.isArray(r.linked_reference_ids) ? r.linked_reference_ids.slice() : [];
   GEARN = gearActive() ? (r.gear || {missing:[], alt:[]}) : null;
@@ -3113,7 +3142,7 @@ function renderLook(){
 /* PNG: drawn on a canvas in the active language, with the same data the sheet shows */
 const PLAN_CSS = 'svg{background:#fff;font-family:"IBM Plex Sans Arabic","IBM Plex Sans","Segoe UI",Tahoma,Arial,sans-serif}' +
   '.pg{stroke:#d9d5c9;stroke-width:.75;fill:none}.pr{fill:none;stroke:#5c6370;stroke-opacity:.8;stroke-width:1.5}.pw{stroke:#5c6370;stroke-width:6}' +
-  '.pcone{fill:#e8a33d;fill-opacity:.14;stroke:none}.pc{fill:#fff;stroke:#1b1d22;stroke-width:1.5;stroke-linejoin:round}.ps{fill:none;stroke:#1b1d22;stroke-width:1.5}.psw{fill:#1b1d22;fill-opacity:.14;stroke:#1b1d22;stroke-width:1.5}.psd{fill:none;stroke:#1b1d22;stroke-width:1.2;stroke-dasharray:3 2}.plan-edit-handles{display:none}' +
+  '.pcone{fill:#e8a33d;fill-opacity:.14;stroke:none}.pc{fill:#fff;stroke:#1b1d22;stroke-width:1.5;stroke-linejoin:round}.ps{fill:none;stroke:#1b1d22;stroke-width:1.5}.psw{fill:#1b1d22;fill-opacity:.14;stroke:#1b1d22;stroke-width:1.5}.psd{fill:none;stroke:#1b1d22;stroke-width:1.2;stroke-dasharray:3 2}.plan-edit-handles{display:none}.pcone2{fill:#e8a33d;fill-opacity:.06;stroke:none}text.pcam{fill:#e8a33d;font-weight:700;font-size:12px}' +
   '.pf{fill:#e8a33d;stroke:#fff;stroke-width:2}.pa{stroke:#e8a33d;stroke-width:1.5;stroke-linecap:round}.pah{fill:#e8a33d}.pk{stroke:#5c6370;stroke-width:1.5;fill:none}' +
   '.pmv{stroke:#1b1d22;stroke-width:2.25;stroke-linecap:round;fill:none}.pmh{fill:#1b1d22}.pp{stroke:#5c6370;stroke-width:1.25;stroke-dasharray:4 4;fill:none}' +
   'text{font-size:12px;fill:#1b1d22;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}text.pnt{font-family:Consolas,monospace;font-weight:600;stroke:none}' +
@@ -3268,14 +3297,6 @@ const PURPOSE = {
 };
 /* a shot list from what is already in the brief, no model call */
 function draftShots(){
-  if(pathOn()){
-    return PATH.map((sh, i) => ({
-      size:SIZE_CODES.indexOf(sh.size) >= 0 ? sh.size : null, angle:ANGLE_CODES.indexOf(sh.angle) >= 0 ? sh.angle : null,
-      lens:lensFromFov(sh.fov), movement:MOVE_CODES.indexOf(sh.movement) >= 0 ? sh.movement : null,
-      light:i === 0 ? {ar:STR.ar.baseline, en:STR.en.baseline} : sh.change || null,
-      purpose:PURPOSE[sh.size] || null
-    }));
-  }
   const key = FIXTURES.find(f => f.letter.en === "K") || FIXTURES[0], mood = fieldBi("mood");
   const kn = key ? {ar:L2(key.role, "ar") + ": " + key.name.ar, en:L2(key.role, "en") + ": " + key.name.en} : null;
   /* the purposes follow the subject: person wording for a person, group wording for a choir or a group, element wording for a wall or an object */
@@ -3291,12 +3312,22 @@ function draftShots(){
     medium:{ar:"بيركّز على " + slb.ar + ".", en:"Focuses on " + slb.en + "."},
     close:{ar:"تفصيلة قريبة من " + slb.ar + ".", en:"A close detail of " + slb.en + "."}
   };
+  /* in video mode the draft mirrors the analyzed camera path, with the same subject-aware purposes as the photo draft */
+  if(pathOn()){
+    return PATH.map((sh, i) => ({
+      size:SIZE_CODES.indexOf(sh.size) >= 0 ? sh.size : null, angle:ANGLE_CODES.indexOf(sh.angle) >= 0 ? sh.angle : null,
+      lens:lensFromFov(sh.fov), movement:MOVE_CODES.indexOf(sh.movement) >= 0 ? sh.movement : null,
+      light:i === 0 ? {ar:STR.ar.baseline, en:STR.en.baseline} : sh.change || null,
+      purpose:P2[sh.size] || PURPOSE[sh.size] || null
+    }));
+  }
   /* the wide shot takes the suggested lens range when the suggestion card has one (e.g. 16-24 mm) */
   const slens = SUGG && SUGG.lens ? String(SUGG.lens.en) : "";
   const rng = slens.match(/(\d+)\s*[-–]\s*(\d+)\s*mm/), one = slens.match(/(\d+)\s*mm/);
   const wideLens = rng ? rng[1] + "-" + rng[2] + " mm" : one ? one[1] + " mm" : lensFromFov(CAMERA.fov);
+  const camFor = i => i === 2 && CAMERAS.length > 1 ? CAMERAS[1].id : "A";   /* the close-up goes to camera B when there is one */
   return ["wide", "medium", "close"].map((sz, i) => ({
-    size:sz, angle:"eye", lens:i === 0 ? wideLens : lensFromFov(CAMERA.fov / Math.pow(2, i)), movement:"static",
+    size:sz, angle:"eye", lens:i === 0 ? wideLens : lensFromFov(CAMERA.fov / Math.pow(2, i)), movement:"static", cam:camFor(i),
     light:kn, purpose:P2[sz] || (mood ? {ar:"المود: " + mood.ar, en:"Mood: " + mood.en} : null)
   }));
 }
@@ -3305,18 +3336,19 @@ function briefData(){
   const b = {};
   FIELDS.forEach(f => { if(f.video && mode !== "video") return; const v = f.el.value; b[f.id] = (Array.isArray(v) ? v.join(",") : String(v || "").trim()) || null; });
   return {type:mode, brief:b, room:{w:ROOM.w, d:ROOM.d}, camera_fov:CAMERA.fov,
+    cameras:CAMERAS.map(c => ({id:c.id, fov:c.fov, x:r1(c.x), y:r1(c.y), role:c.role || null})),
     fixtures:FIXTURES.map(f => ({role:f.role.en, name:f.name.en, stops:f.stops, cct:f.cct, h:f.h})),
     camera_path:pathOn() ? PATH.map(sh => ({size:sh.size, movement:sh.movement, angle:sh.angle || null, fov:sh.fov, lighting_change:sh.change ? sh.change.en : null})) : null};
 }
 const BILINGUAL_RULE = 'Every text field must be given in both languages as {"ar":"...","en":"..."}: Arabic in "ar", English in "en". Write the Arabic in Egyptian colloquial Arabic (عامية مصرية), the way a director talks to a crew on set: short, direct, respectful, not formal MSA and not slang. Keep technical terms, units, numbers, model names and camera settings exactly as they are (ISO, T2.8, 5600K, key light, fill, LED).';
 function buildShotsPrompt(){
   const T = '{"ar":"...","en":"..."}';
-  const shape = '{"shots":[{"size":"' + SIZE_CODES.join("|") + '" or null,"angle":"' + ANGLE_CODES.join("|") + '" or null,"lens":"short text such as 35 mm" or null,"movement":"' + MOVE_CODES.join("|") + '" or null,"lighting":' + T + ' or null,"purpose":' + T + ' or null}, ' + (mode === "video" ? "2 to 12" : "1 to 4") + ' shots in shooting order]}';
+  const shape = '{"shots":[{"size":"' + SIZE_CODES.join("|") + '" or null,"angle":"' + ANGLE_CODES.join("|") + '" or null,"lens":"short text such as 35 mm" or null,"movement":"' + MOVE_CODES.join("|") + '" or null,"cam":"the letter of the camera that takes this shot (A, B, C or D) or null","lighting":' + T + ' or null,"purpose":' + T + ' or null}, ' + (mode === "video" ? "2 to 12" : "1 to 4") + ' shots in shooting order]}';
   return [
     "You are a cinematographer. From the brief below, write a shot list. Return ONLY JSON with exactly these field names and this shape (where a value is written as X or null, null is allowed):",
     shape,
     BILINGUAL_RULE,
-    "size: wide = the subject and most of the room, medium = the subject from the waist up, close = the face. angle = where the camera sits relative to the subject's eyes. lens = one focal length in mm, chosen from the lenses in the brief or the kit when they are given. lighting = one short note on the lighting for that shot (what to keep, move, flag or add), at most 15 words. purpose = why this shot is in the cut, at most 12 words.",
+    "size: wide = the subject and most of the room, medium = the subject from the waist up, close = the face. angle = where the camera sits relative to the subject's eyes. lens = one focal length in mm, chosen from the lenses in the brief or the kit when they are given. cam = which camera takes the shot, a letter from the cameras list in the brief (A when only one is listed). lighting = one short note on the lighting for that shot (what to keep, move, flag or add), at most 15 words. purpose = why this shot is in the cut, at most 12 words.",
     mode === "video" ? "This is a video scene. Follow camera_path when it is given: one shot per path entry, in the same order, keeping its size and movement." : "This is a single still photograph: movement is static, and the shots are variations of the same frame.",
     "Use null for anything the brief does not support. Do not invent facts. Never output lux, lumen, foot-candle or CRI values.",
     gearRule(),
@@ -3342,6 +3374,7 @@ function validateShots(d){
       size:SIZE_CODES.indexOf(s.size) >= 0 ? s.size : null,          // a bad code is "unknown", never an error
       angle:ANGLE_CODES.indexOf(s.angle) >= 0 ? s.angle : null,
       lens, movement:MOVE_CODES.indexOf(s.movement) >= 0 ? s.movement : null,
+      cam:typeof s.cam === "string" && CAMERAS.some(c => c.id === s.cam.trim().toUpperCase()) ? s.cam.trim().toUpperCase() : "A",
       light:bi(s.lighting, q + ".lighting"), purpose:bi(s.purpose, q + ".purpose"),
       status:"planned", priority:"normal", duration:"", actor:"", continuity:""
     };
@@ -3356,7 +3389,7 @@ function renderShots(){
   if(!SHOTS.length){ box.innerHTML = `<p class="note">${esc(t("slEmpty"))}</p>`; }
   else box.innerHTML = SHOTS.map((s, i) => `
     <div class="sc" data-i="${i}">
-      <div class="sc-h"><span class="fl cam" aria-hidden="true">${i + 1}</span><strong>${esc(t("shotN")(i + 1))}</strong><button type="button" class="btn danger sm" data-del="${i}">${esc(t("slDel"))}</button></div>
+      <div class="sc-h"><span class="fl cam" aria-hidden="true">${i + 1}</span><strong>${esc(t("shotN")(i + 1))}</strong>${CAMERAS.length > 1 ? `<label class="sc-cam">${esc(t("slCam"))} <select data-k="cam">${CAMERAS.map(c => `<option value="${c.id}"${(s.cam || "A") === c.id ? " selected" : ""}>${c.id}</option>`).join("")}</select></label>` : ""}<button type="button" class="btn danger sm" data-del="${i}">${esc(t("slDel"))}</button></div>
       <div class="sc-g">
         <div class="field"><label for="sl-${i}-size">${esc(t("slSize"))}</label><select id="sl-${i}-size" data-k="size">${optsHTML(SIZE_CODES, sizeLabel, s.size)}</select></div>
         <div class="field"><label for="sl-${i}-angle">${esc(t("slAngle"))}</label><select id="sl-${i}-angle" data-k="angle">${optsHTML(ANGLE_CODES, angleLabel, s.angle)}</select></div>
@@ -3973,7 +4006,7 @@ function applyStyles(){
   if(lo){
     ROOM = {w:lo.room.w, d:lo.room.d}; WINDOW = lo.win ? {wall:lo.win.wall, from:lo.win.from, to:lo.win.to} : null;
     SUBJECT = {x:lo.subj.x, y:lo.subj.y, label:sp("Subject", "الشخص")};
-    if(!ca) CAMERA = {x:r1(lo.subj.x), y:r1(Math.max(0.3, lo.subj.y - Math.min(2.4, lo.subj.y - 0.3))), fov:CAMERA.fov};
+    if(!ca){ CAMERA.x = r1(lo.subj.x); CAMERA.y = r1(Math.max(0.3, lo.subj.y - Math.min(2.4, lo.subj.y - 0.3))); }
     const f = FIELDS.find(x => x.id === "location");
     if(f){ f.value = lo.field; f.el.value = lo.field; f.el.dataset.touched = "1"; }
     const tf = FIELDS.find(x => x.id === "time");
@@ -3982,7 +4015,7 @@ function applyStyles(){
   if(ca){
     const aim = ca.aim ? {x:SUBJECT.x + ca.aim.dx, y:SUBJECT.y + ca.aim.dy} : null;
     const a = ca.az*Math.PI/180;
-    CAMERA = {x:clamp(r1(SUBJECT.x + ca.dist*Math.sin(a)), 0.3, ROOM.w - 0.3), y:clamp(r1(SUBJECT.y - ca.dist*Math.cos(a)), 0.3, ROOM.d - 0.3), fov:ca.fov};
+    CAMERA.x = clamp(r1(SUBJECT.x + ca.dist*Math.sin(a)), 0.3, ROOM.w - 0.3); CAMERA.y = clamp(r1(SUBJECT.y - ca.dist*Math.cos(a)), 0.3, ROOM.d - 0.3); if(ca.fov != null) CAMERA.fov = ca.fov;
     if(ca.elev === "pov") CAMERA.y = clamp(r1(SUBJECT.y - 0.15), 0.3, ROOM.d - 0.3);
     if(aim) CAMERA.aim = {x:aim.x, y:aim.y};
     else if(ca.az !== 0 || ca.dist > 0) CAMERA.aim = {x:SUBJECT.x, y:SUBJECT.y};
@@ -4790,14 +4823,16 @@ const prStatus = m => { const e=byId("pr-status"); if(e)e.textContent=m||""; };
 const sbClone = x => JSON.parse(JSON.stringify(x));
 function captureScene(){
   const fields={}; FIELDS.forEach(f=>{ if(f.el) fields[f.id]=f.el.value; });
-  return {savedAt:new Date().toISOString(),mode,fields,room:sbClone(ROOM),camera:sbClone(CAMERA),subject:sbClone(SUBJECT),window:sbClone(WINDOW),fixtures:sbClone(FIXTURES),path:sbClone(PATH),shots:sbClone(SHOTS),shotSrc,linked:sbClone(LINKED),description:byId("desc")?byId("desc").value:""};
+  return {savedAt:new Date().toISOString(),mode,fields,room:sbClone(ROOM),camera:sbClone(CAMERA),cameras:sbClone(CAMERAS),activeCam,subject:sbClone(SUBJECT),window:sbClone(WINDOW),fixtures:sbClone(FIXTURES),path:sbClone(PATH),shots:sbClone(SHOTS),shotSrc,linked:sbClone(LINKED),description:byId("desc")?byId("desc").value:""};
 }
 function restoreScene(x){
   if(!x||typeof x!=="object")return;
   mode=x.mode==="video"?"video":"photo";
   FIELDS.forEach(f=>{if(f.el&&x.fields&&Object.prototype.hasOwnProperty.call(x.fields,f.id)){f.el.value=x.fields[f.id];f.el.dataset.touched="1";}});
   if(byId("desc")&&typeof x.description==="string")byId("desc").value=x.description;
-  if(x.room)ROOM=x.room; if(x.camera)CAMERA=x.camera; if(x.subject)SUBJECT=x.subject; if(x.window===null||x.window)x.window===null?WINDOW=null:WINDOW=x.window;
+  if(x.room)ROOM=x.room; if(Array.isArray(x.cameras) && x.cameras.length){ CAMERAS = x.cameras.slice(0, 4).map((c, ci) => Object.assign({id:"ABCD"[ci], role:null, lens:null}, c)); activeCam = Math.min(x.activeCam || 0, CAMERAS.length - 1); }
+  else if(x.camera){ CAMERAS = [Object.assign({id:"A", role:null, lens:null}, x.camera)]; activeCam = 0; }   /* older saves had a single camera */
+  CAMERA = CAMERAS[activeCam]; if(x.subject)SUBJECT=x.subject; if(x.window===null||x.window)x.window===null?WINDOW=null:WINDOW=x.window;
   if(Array.isArray(x.fixtures))FIXTURES=x.fixtures; if(Array.isArray(x.path))PATH=x.path; if(Array.isArray(x.shots))SHOTS=x.shots;
   shotSrc=x.shotSrc|| (SHOTS.length?"draft":"none"); if(Array.isArray(x.linked))LINKED=x.linked;
   briefVer++; applyLang(); buildPlan(); buildLegend(); buildSummary(); buildShots(); renderShots(); renderLook(); renderLinked();
@@ -4901,7 +4936,7 @@ byId("catalog-grid").addEventListener("click",async e=>{const b=e.target.closest
 const planHost=byId("plan");let planDrag=null;
 byId("plan-edit-toggle").addEventListener("click",()=>{const on=!planHost.classList.contains("plan-edit-on");planHost.classList.toggle("plan-edit-on",on);byId("plan-edit-toggle").textContent=on?"إيقاف تحريك العناصر":"تفعيل تحريك العناصر";});
 planHost.addEventListener("pointerdown",e=>{const h=e.target.closest(".edit-handle");if(!h||!planHost.classList.contains("plan-edit-on"))return;planDrag={type:h.dataset.edit,index:+h.dataset.index};e.preventDefault();});
-window.addEventListener("pointermove",e=>{if(!planDrag)return;const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERA:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
+window.addEventListener("pointermove",e=>{if(!planDrag)return;const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERAS[planDrag.index||0]:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
 window.addEventListener("pointerup",()=>{if(planDrag){planDrag=null;briefVer++;buildPlan();buildSummary();if(shotSrc==="draft"){SHOTS=draftShots();shotVer=briefVer;}renderShots();autoDraft();}});
 renderProjects();renderCatalog();
 byId("local-preview").addEventListener("click",()=>{
@@ -5175,6 +5210,36 @@ function anDone(){
 
 /* --- H. church batch (patch13): prompt + validate + plan changes live in the base text reps; this marker lets the tests confirm the batch is in --- */
 var SB_PATCH13 = true;
+/* --- patch20: multi-camera chips (add / remove / activate) --- */
+function syncCam(){ CAMERA = CAMERAS[activeCam]; }
+function renderCams(){
+  const box = byId("cam-chips"); if(!box) return;
+  box.innerHTML = CAMERAS.map((c, i) => `<button type="button" class="cam-chip${i === activeCam ? " on" : ""}" data-cam="${i}" title="${esc(t("camOne"))}">${c.id}${CAMERAS.length > 1 && i > 0 ? `<span class="cam-x" data-camx="${i}" aria-label="×">×</span>` : ""}</button>`).join("") +
+    (CAMERAS.length < 4 ? `<button type="button" class="cam-chip add" data-camadd title="${esc(t("camAdd"))}">＋</button>` : "");
+}
+function camsChanged(){ syncCam(); briefVer++; buildPlan(); buildLegend(); buildSummary(); renderShots(); autoDraft(); }
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-camx]");
+  if(x){
+    e.stopPropagation(); e.preventDefault();
+    const i = +x.dataset.camx, gone = CAMERAS[i].id;
+    CAMERAS.splice(i, 1);
+    SHOTS.forEach(s => { if(s.cam === gone) s.cam = "A"; });
+    if(activeCam >= CAMERAS.length) activeCam = CAMERAS.length - 1;
+    if(activeCam === i) activeCam = 0;
+    camsChanged(); return;
+  }
+  const add = e.target.closest("[data-camadd]");
+  if(add){
+    if(CAMERAS.length >= 4) return;
+    const id = ["A", "B", "C", "D"].find(L2 => !CAMERAS.some(c => c.id === L2));
+    CAMERAS.push({id, x:clamp(CAMERAS[0].x + 1.5, 0.3, ROOM.w - 0.3), y:clamp(CAMERAS[0].y, 0.25, ROOM.d - 0.3), fov:CAMERAS[0].fov, role:null, lens:null});
+    activeCam = CAMERAS.length - 1;
+    camsChanged(); return;
+  }
+  const chip = e.target.closest("[data-cam]");
+  if(chip){ const i = +chip.dataset.cam; if(i !== activeCam && CAMERAS[i]){ activeCam = i; camsChanged(); } }
+});
 
 </script>
 </body>
