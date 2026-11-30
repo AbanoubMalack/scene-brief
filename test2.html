@@ -458,6 +458,24 @@ html[lang=ar] .sh{letter-spacing:0}
 .mb-th{display:block;aspect-ratio:4/3;background:#222 center/cover no-repeat;border-radius:6px}
 .mb-t{font-size:var(--t12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dim)}
 #ps-sync{margin-top:var(--s2)}
+/* login: readable on the dark card */
+.login-card .btn.ghost{color:var(--text);border-color:#6b7280;background:transparent;font-weight:600}
+.login-card .btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.login-card .btn.line{color:var(--text);border-color:#8a909b}
+.login-card,.login-card .btn,.login-card input,.login-card label,.login-copy,.login-card h2{font-family:var(--sans)}
+.login-card label{font-size:15px;color:#e6e8ec;font-weight:500}
+.login-card input{font-size:16px;color:#fff}
+.login-card input::placeholder{color:#8f95a1;opacity:1}
+.login-card .login-lead{font-size:15px;color:#c3c7cf}
+.lg-hint{margin:6px 2px 14px;font-size:13px;line-height:1.7;color:#aab0ba}
+.login-kicker{font-size:12px;color:#e8a33d}
+.login-meta{font-size:11px;color:#aab0ba}
+.login-copy h1{font-family:var(--sans);font-weight:600}
+.login-brand{font-family:var(--sans)}
+.login-card .login-local{margin-top:14px}
+html[dir=ltr] .login-card{direction:ltr}
+html[dir=ltr] .login-kicker{text-align:left}
+.login-card .login-local .btn{width:100%;min-height:46px}
 </style>
 </head>
 <body>
@@ -4928,6 +4946,31 @@ function badgeTest(){
 badgeTest(); tpLabels(); mbLabels();
 
 byId("catalog-grid").addEventListener("click", e => { const b = e.target.closest("button[data-cat-use]"); if(!b) return; const x = SCENE_CATALOG.find(z => z.id === b.dataset.catUse); if(!x) return; const d = lang === "ar" ? x.ar : x.en, item = T2("نفّذ وصفة: ", "Set up recipe: ") + d.title; if(CK.extra.indexOf(item) < 0 && CK.extra.length < 40){ CK.extra.push(item.slice(0, 80)); ckSave(); ckRender(); } });
+
+/* --- F. login screen: readable labels, placeholders, and what each action does --- */
+function lgLabels(){
+  const e = byId("lg-email"), p = byId("lg-pass"); if(!e || !p) return;
+  e.placeholder = "name@example.com"; p.placeholder = T2("الباسورد بتاعك", "Your password");
+  const le = document.querySelector('label[for="lg-email"]'), lp = document.querySelector('label[for="lg-pass"]');
+  if(le) le.textContent = T2("الإيميل", "Email"); if(lp) lp.textContent = T2("الباسورد", "Password");
+  byId("lg-go").textContent = T2("دخول بالإيميل والباسورد", "Sign in with email and password");
+  byId("lg-magic").textContent = T2("ابعتلي لينك دخول على الإيميل", "Email me a sign-in link");
+  byId("local-preview").textContent = T2("جرّب بدون حساب (معاينة)", "Try without an account (preview)");
+  const hint = (id, ar, en) => { const h = byId(id); if(h) h.textContent = T2(ar, en); };
+  hint("lg-h-go", "ادخل حسابك: كل المميزات والمراجع المحفوظة والمزامنة.", "Your account: all features, saved references and sync.");
+  hint("lg-h-magic", "من غير باسورد. اكتب إيميلك فوق وهيوصلك لينك، افتحه من نفس الموبايل.", "No password. Type your email above, we send a link, open it on this phone.");
+  hint("lg-h-prev", "من غير حساب: الأدوات المحلية ومكتبة المعرفة بس. مفيش تحليل بالذكاء الاصطناعي ولا مراجع محفوظة ولا مزامنة.", "No account: local tools and the knowledge library only. No AI analysis, saved references or sync.");
+}
+(function(){
+  const go = byId("lg-go"), mg = byId("lg-magic"), pv = byId("local-preview"); if(!go || !mg || !pv) return;
+  const mk = id => { const p = xel("p", "lg-hint"); p.id = id; return p; };
+  go.parentNode.insertBefore(mk("lg-h-go"), go.nextSibling);
+  mg.parentNode.insertBefore(mk("lg-h-magic"), mg.nextSibling);
+  pv.parentNode.insertBefore(mk("lg-h-prev"), pv.nextSibling);
+  const note = document.querySelector('.login-local .note'); if(note) note.hidden = true;
+  { const _al6 = applyLang; applyLang = function(){ _al6(); lgLabels(); }; }
+  lgLabels();
+})();
 
 </script>
 </body>
