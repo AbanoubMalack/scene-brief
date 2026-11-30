@@ -83,6 +83,9 @@ bdi.mono{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .bi a{color:var(--accent);font-size:var(--t14)}
 .stale{color:var(--accent);font-size:var(--t14);margin:var(--s3) 0 0}
 
+.paste-btn{margin-top:var(--s2)}
+.dropzone.dragover{outline:2px dashed var(--accent);outline-offset:-4px;background:rgba(232,163,61,.08)}
+
 /* buttons */
 .btn{font:600 var(--t14)/1 var(--sans);padding:var(--s3) var(--s4);min-height:40px;border-radius:var(--r-input);border:1px solid transparent;cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
@@ -402,6 +405,7 @@ html[lang=ar] .sh{letter-spacing:0}
       <section class="card a-in" id="p-in" aria-labelledby="h-photo">
         <h2 id="h-photo" data-i18n="hPhoto"></h2>
         <input type="file" id="photo" accept="image/*" data-i18n-aria="chooseAria">
+        <button type="button" class="btn line sm paste-btn" data-target="photo" data-i18n="pasteBtn"></button>
         <div class="preview"><span id="ph" data-i18n="noPhoto"></span><img id="img" alt=""></div>
         <div class="field mt">
           <label for="desc" data-i18n="descLabel"></label>
@@ -526,6 +530,7 @@ html[lang=ar] .sh{letter-spacing:0}
         <div class="field">
           <label for="ref-photo" data-i18n="refPhoto"></label>
           <input type="file" id="ref-photo">
+          <button type="button" class="btn line sm paste-btn" data-target="ref-photo" data-i18n="pasteBtn" style="margin-top:var(--s2)"></button>
         </div>
         <div class="preview"><span id="ref-ph" data-i18n="noPhoto"></span><img id="ref-img" alt=""></div>
         <div class="field mt">
@@ -581,6 +586,7 @@ html[lang=ar] .sh{letter-spacing:0}
       <section class="card a-in" id="rev-in" aria-labelledby="h-revin">
         <h2 id="h-revin" data-i18n="hRevIn"></h2>
         <input type="file" id="rev-photo" accept="image/*" data-i18n-aria="revChooseAria">
+        <button type="button" class="btn line sm paste-btn" data-target="rev-photo" data-i18n="pasteBtn"></button>
         <div class="preview"><span id="rev-ph" data-i18n="noPhoto"></span><img id="rev-img" alt=""></div>
         <p class="note" data-i18n="revNote"></p>
         <div class="row">
@@ -698,7 +704,7 @@ const STR = {
     analyze:"حلّل الصورة", analyzing:"بنحلّل الصورة...", unknown:"غير محدد", noFx:"مفيش مصادر إضاءة ظاهرة في الصورة.",
     undet:"مش باينة من الصورة، فاتحطت غير محدد: ",
     hBrief:"البريف", hPhoto:"صورة اللوكيشن", hPlan:"مخطط الإضاءة من فوق", hSum:"ملخص مخطط الإضاءة",
-    chooseAria:"اختار صورة اللوكيشن", noPhoto:"لسه مفيش صورة مختارة", photoAlt:"معاينة صورة اللوكيشن اللي اخترتها",
+    chooseAria:"اختار صورة اللوكيشن", noPhoto:"لسه مفيش صورة مختارة. اسحب صورة هنا أو الصقها", photoAlt:"معاينة صورة اللوكيشن اللي اخترتها",
 
     copy:"انسخ البريف كنص", copied:"اتنسخ على الحافظة", copyFail:"النسخ ماشتغلش. حدّد النص وانسخه يدوي.",
     ratio:"النسبة", colour:"اللون", position:"المكان", role:"الدور", reference:"مرجع", stops:"stops", sep:"، ",
@@ -772,7 +778,7 @@ const STR = {
     analyze:"Analyze photo", analyzing:"Analyzing...", unknown:"unknown", noFx:"No light sources were identified from the photo.",
     undet:"Not determined from the photo, set to unknown: ",
     hBrief:"Brief", hPhoto:"Location photo", hPlan:"Lighting plan, top-down", hSum:"Lighting plan summary",
-    chooseAria:"Choose a location photo", noPhoto:"No photo chosen", photoAlt:"Preview of the chosen location photo",
+    chooseAria:"Choose a location photo", noPhoto:"No photo chosen. Drop an image here or paste one", photoAlt:"Preview of the chosen location photo",
 
     copy:"Copy brief as text", copied:"Copied to clipboard", copyFail:"Copy failed. Select the text manually.",
     ratio:"Ratio", colour:"Colour", position:"Position", role:"Role", reference:"reference", stops:"stops", sep:", ",
@@ -1415,7 +1421,8 @@ const ROLES = {
   back:{role:{en:"Back",ar:"Back light"}, letter:{en:"B",ar:"B"}},
   practical:{role:{en:"Practical",ar:"Practical"}, letter:{en:"P",ar:"P"}}
 };
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024;           // limit on what is stored or sent, after shrinking
+const MAX_RAW = 100 * 1024 * 1024;            // sanity limit on a photo before shrinking
 const MSG = {
   nokey:{ar:"لازم تسجّل دخول الأول.", en:"Sign in first."},
   rcNeedIdea:{ar:"اكتب فكرتك الأول.", en:"Write your idea first."},
@@ -1423,7 +1430,7 @@ const MSG = {
   loginHead:{ar:"الدخول", en:"Sign-in"},
   nofile:{ar:"اختار صورة الأول.", en:"Choose a photo first."},
   notimage:{ar:"الملف ده مش صورة.", en:"This file is not an image."},
-  toobig:{ar:"حجم الصورة أكبر من 10 MB. اختار صورة أصغر.", en:"The photo is larger than 10 MB. Choose a smaller one."},
+  toobig:{ar:"الصورة كبيرة قوي ومقدرناش نصغّرها. جرّب صورة أصغر أو بصيغة JPG.", en:"The photo is too large and could not be shrunk. Try a smaller one or a JPG."},
   failed:{ar:"التحليل فشل", en:"Analysis failed"},
   unchanged:{ar:"البريف اللي تحت ماتغيّرش.", en:"The brief below was not changed."},
   revunchanged:{ar:"النتيجة اللي تحت ماتغيّرتش.", en:"The result below was not changed."},
@@ -1505,7 +1512,7 @@ function refreshAnalyze(){
 }
 
 /* ---------- local photo preview (stays in the browser until you press Analyze) ---------- */
-const fileProblem = f => (!f.type || f.type.indexOf("image/") !== 0) ? MSG.notimage : f.size > MAX_BYTES ? MSG.toobig : null;
+const fileProblem = f => (!f.type || f.type.indexOf("image/") !== 0) ? MSG.notimage : f.size > MAX_RAW ? MSG.toobig : null;
 document.getElementById("photo").addEventListener("change", e => {
   const file = e.target.files && e.target.files[0], img = document.getElementById("img"), ph = document.getElementById("ph");
   if(currentUrl){ URL.revokeObjectURL(currentUrl); currentUrl = null; }
@@ -1863,6 +1870,7 @@ async function prepImage(file){
 }
 async function imgPart(file){
   const b = await prepImage(file);
+  if(b.size > MAX_BYTES) throw new ModelError(MSG.toobig, "still " + Math.round(b.size / 1048576) + " MB after shrinking");
   return {inline_data:{mime_type:b.type || file.type || "image/jpeg", data:await readBase64(b)}};
 }
 const extOf = (blob, name) => blob.type === "image/jpeg" ? "jpg" : blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp"
@@ -1912,7 +1920,7 @@ function refStatus(msg){
 }
 
 /* add form */
-const refProblem = f => isImg(f) ? (f.size > MAX_BYTES ? MSG.toobig : null) : (f.size > MAX_FILE ? MSG.toobigfile : null);
+const refProblem = f => isImg(f) ? (f.size > MAX_RAW ? MSG.toobig : null) : (f.size > MAX_FILE ? MSG.toobigfile : null);
 byId("ref-photo").addEventListener("change", e => {
   const file = e.target.files && e.target.files[0], img = byId("ref-img"), ph = byId("ref-ph");
   if(refUrl){ URL.revokeObjectURL(refUrl); refUrl = null; }
@@ -1946,6 +1954,7 @@ async function addRef(withAnalysis){
   refBusy = withAnalysis ? "analyse" : "work"; refreshRefButtons();
   try{
     const blob = image ? await prepImage(refFile) : refFile;
+    if(image && blob.size > MAX_BYTES){ showRefWarn(MSG.toobig); return; }
     const analysis = withAnalysis ? await analyseBlob(blob, {title, note, tags}) : null;   // a bad shape throws here, so nothing is saved
     await createRef({kind:image ? "image" : refFile ? "file" : "link", title, note, tags, link, analysis, blob:blob || null, fileName:refFile ? refFile.name : null});
     resetAddForm(); refsChanged(); refStatus(t("refSaved"));
@@ -2379,7 +2388,9 @@ async function saveRevRef(){
   revSaving = true; refreshRev();
   try{
     const analysis = validateRef(lookToRefAnalysis(REV));
-    await createRef({kind:"image", title:(REV.name || t("untitled")).slice(0, 120), note:"", tags:[], analysis, blob:await prepImage(REV.file)});
+    const rb = await prepImage(REV.file);
+    if(rb.size > MAX_BYTES){ revFail(new ModelError(MSG.toobig, ""), MSG.nosave, null); return; }
+    await createRef({kind:"image", title:(REV.name || t("untitled")).slice(0, 120), note:"", tags:[], analysis, blob:rb});
     REV.saved = true;
     refsChanged(); revStatus(t("revSavedMsg"));
   }catch(e){ revFail(e, MSG.nosave, null); }
@@ -3216,6 +3227,65 @@ function renderNew(){
   PANELS.forEach(p => p.render(false));
   renderGearN(); renderLook(); renderShots(); renderGear(); renderTod(); renderRc(); refreshNew();
 }
+
+/* ============ DRAG AND DROP, PASTE ============ */
+Object.assign(STR.ar, {pasteBtn:"الصق صورة"});
+Object.assign(STR.en, {pasteBtn:"Paste image"});
+Object.assign(MSG, {
+  pastefail:{ar:"المتصفح مش سامح باللصق هنا. احفظ الصورة في الجاليري واختارها بزرار الاختيار.", en:"This browser does not allow pasting here. Save the image to your gallery and choose it with the file button."},
+  pasteempty:{ar:"مفيش صورة في الكليب بورد. انسخ صورة الأول.", en:"No image on the clipboard. Copy an image first."},
+  dropnone:{ar:"ما لقيناش صورة في اللي سحبته.", en:"No image found in what you dropped."}
+});
+const PASTE_TARGETS = {brief:"photo", refs:"ref-photo", rev:"rev-photo"};
+const warnFor = id => id === "ref-photo" ? showRefWarn : id === "rev-photo" ? showRevWarn : showWarn;
+function feedInput(id, file){
+  const inp = byId(id), dt = new DataTransfer();
+  const ext = ((file.type || "").split("/")[1] || "png").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "png";
+  const named = (file.name && file.name !== "image.png" && file.name !== "image") ? file : new File([file], "pasted-" + Date.now() + "." + ext, {type:file.type});
+  dt.items.add(named);
+  inp.files = dt.files;
+  inp.dispatchEvent(new Event("change", {bubbles:true}));
+}
+const firstImage = list => Array.from(list || []).find(f => f && /^image\//.test(f.type || ""));
+["photo","ref-photo","rev-photo"].forEach(id => {
+  const zone = byId(id).closest(".card");
+  if(!zone) return;
+  zone.classList.add("dropzone");
+  let depth = 0;
+  zone.addEventListener("dragenter", e => { e.preventDefault(); depth++; zone.classList.add("dragover"); });
+  zone.addEventListener("dragover", e => { e.preventDefault(); if(e.dataTransfer) e.dataTransfer.dropEffect = "copy"; });
+  zone.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if(!depth) zone.classList.remove("dragover"); });
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); depth = 0; zone.classList.remove("dragover");
+    const files = e.dataTransfer && e.dataTransfer.files;
+    const img = firstImage(files);
+    if(img) feedInput(id, img);
+    else if(id === "ref-photo" && files && files[0]) feedInput(id, files[0]);   // the library also takes ordinary files
+    else warnFor(id)(MSG.dropnone);
+  });
+});
+/* a file dropped outside a zone must not make the browser leave the page */
+["dragover","drop"].forEach(ev => window.addEventListener(ev, e => { if(!e.target.closest || !e.target.closest(".dropzone")) e.preventDefault(); }));
+document.addEventListener("paste", e => {
+  const id = PASTE_TARGETS[tab];
+  if(!id || byId("login") && !byId("login").hidden) return;
+  const img = firstImage(e.clipboardData && e.clipboardData.files);
+  if(!img) return;
+  e.preventDefault();
+  feedInput(id, img);
+});
+document.querySelectorAll(".paste-btn").forEach(b => b.addEventListener("click", async () => {
+  const id = b.dataset.target, warn = warnFor(id);
+  if(!navigator.clipboard || !navigator.clipboard.read){ warn(MSG.pastefail); return; }
+  try{
+    const items = await navigator.clipboard.read();
+    for(const it of items){
+      const ty = it.types.find(x => x.indexOf("image/") === 0);
+      if(ty){ const blob = await it.getType(ty); feedInput(id, new File([blob], "image", {type:ty})); return; }
+    }
+    warn(MSG.pasteempty);
+  }catch(e){ warn(MSG.pastefail); }
+}));
 
 /* ============ SIGN-IN AND START ============ */
 let lgMsg = null;
