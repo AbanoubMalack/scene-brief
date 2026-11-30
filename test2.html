@@ -1307,17 +1307,31 @@ const sideMarks = () => (SUBJECT.sides || []).map(sd => {
 /* width of the subject footprint in px, 0 when it is a point */
 const subjWpx = () => SUBJECT && isNum(SUBJECT.w) && SUBJECT.w > 0 ? Math.min(SUBJECT.w, ROOM.w)*S : 0;
 let subjOnBar = false;   // true when the subject label sits on the footprint bar, so buildPlan skips the separate label
+let subjClash = false;   // true when a fixture stands on or near the bar, so the label starts below that fixture's label block
 const subjShape = (x,y) => {
-  subjOnBar = false;
+  subjOnBar = false; subjClash = false;
   const wpx = subjWpx();
   if(wpx < 10) return subjIcon(x,y) + sideMarks();
   const dpx = SUBJECT && isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6;
   const hh = Math.max(4, Math.min(dpx, 24));
   let out = `<rect class="psw" x="${r1(x - wpx/2)}" y="${r1(y - hh/2)}" width="${r1(wpx)}" height="${r1(hh)}" rx="3"/>`;
   const lab = L(SUBJECT.label);
-  if(lab && tw(lab) <= wpx - 10){ subjOnBar = true; out += `<text class="psl" x="${r1(x)}" y="${r1(y + 3.5)}" text-anchor="middle">${esc(bidi(lab))}</text>`; }
+  /* a fixture standing on or near the bar owns that space (its label block flips below it there): keep the subject label off the bar */
+  const clash = FIXTURES.some(f => Math.abs(px(f.x) - x) <= wpx/2 + R && Math.abs(py(f.y) - y) <= hh/2 + R + 3*LH);
+  subjClash = clash;
+  if(lab && !clash && tw(lab) <= wpx - 10){ subjOnBar = true; out += `<text class="psl" x="${r1(x)}" y="${r1(y + 3.5)}" text-anchor="middle">${esc(bidi(lab))}</text>`; }
   return out + sideMarks();
 };
+/* side-element labels hug their dashed marks instead of joining the floating label stack */
+const sideLabels = () => (SUBJECT.sides || []).map(sd => {
+  if(!sd.label) return "";
+  const sx = px(sd.x), sy = py(sd.y), sw = isNum(sd.w) && sd.w > 0 ? Math.min(sd.w, ROOM.w)*S : 12;
+  const half = Math.max(sw/2, 6);
+  const right = sd.x >= SUBJECT.x;   /* away from the subject, so the text does not sit on the footprint bar */
+  const lx = right ? sx + half + 6 : sx - half - 6;
+  if(right ? lx > VW - 64 : lx < 64) return `<text class="pd" x="${r1(sx)}" y="${r1(sy + 18)}" text-anchor="middle">${esc(bidi(L(sd.label)))}</text>`;
+  return `<text class="pd" x="${r1(lx)}" y="${r1(sy + 4)}" text-anchor="${right ? "start" : "end"}">${esc(bidi(L(sd.label)))}</text>`;
+}).join("");
 const fixIcon  = (x,y,l) => `<circle class="pf" cx="${r1(x)}" cy="${r1(y)}" r="${R}"/><text class="pl" x="${r1(x)}" y="${r1(y+4.5)}" text-anchor="middle">${esc(l)}</text>`;
 
 /* ---------- label layout: labels closer than 14px are nudged apart ---------- */
@@ -1325,7 +1339,7 @@ const tw = (s, mono) => String(s).length * (mono ? 7.2 : 6.6);   // rough width,
 const boxOf = it => {
   const w = Math.max.apply(null, it.lines.map(l => tw(l.s, l.mono)));
   const x0 = it.anchor === "start" ? it.x : it.anchor === "end" ? it.x - w : it.x - w/2;
-  return {x0, x1:x0 + w, y0:it.top, y1:it.top + it.lines.length*LH};
+  return {x0, x1:x0 + w, y0:it.top, y1:it.top + it.lines.length*LH + 12};
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function layoutLabels(items){
@@ -1438,6 +1452,7 @@ function buildPlan(elId, pid){
   else g += `<polygon class="pcone" clip-path="url(#${pid}-room)" points="${r1(ax)},${r1(ay)} ${CAMERA.aim ? coneAt(-half) : r1(ax-dx) + "," + r1(far)} ${CAMERA.aim ? coneAt(half) : r1(ax+dx) + "," + r1(far)}"/>`;
   if(!pm) g += CAMERA.aim ? `<g transform="rotate(${r1(90 - aimA*180/Math.PI)} ${r1(ax)} ${r1(ay)})">${camIcon(ax, ay)}</g>` : camIcon(ax, ay);
   g += subjShape(px(SUBJECT.x), py(SUBJECT.y));
+  g += sideLabels();
 
   const items = [];
   let e = edge(ax, 10);
@@ -1446,9 +1461,8 @@ function buildPlan(elId, pid){
   if(!subjOnBar){
     const wpx2 = subjWpx(), hh2 = Math.max(4, Math.min(isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6, 24));
     e = edge(px(SUBJECT.x), 12);
-    items.push({x:e.x, anchor:e.anchor, top:py(SUBJECT.y) + (wpx2 >= 10 ? hh2/2 + 12 : 15), lines:[{s:L(SUBJECT.label), cls:"pt"}]});
+    items.push({x:e.x, anchor:e.anchor, top:py(SUBJECT.y) + (wpx2 >= 10 ? (subjClash ? hh2/2 + 2 + 8 + 3*LH + 9 : hh2/2 + 12) : 15), lines:[{s:L(SUBJECT.label), cls:"pt"}]});
   }
-  (SUBJECT.sides || []).forEach(sd => { if(!sd.label) return; const se = edge(px(sd.x), 10); items.push({x:se.x, anchor:se.anchor, top:py(sd.y) + 12, lines:[{s:L(sd.label), cls:"pd"}]}); });
 
   FIXTURES.forEach(f => {
     const fx = px(f.x), fy = py(f.y), aim = f.aim || SUBJECT;
@@ -1461,6 +1475,16 @@ function buildPlan(elId, pid){
     const ed = edge(fx, R), h = lines.length*LH;
     let top = fy - R - 4 - h;
     if(top < 4) top = fy + R + 4;
+    /* never drop the label block onto the subject's footprint bar: push the whole block clear of it */
+    const bw2 = subjWpx();
+    if(bw2 >= 10){
+      const bx0 = px(SUBJECT.x) - bw2/2 - 4, bx1 = px(SUBJECT.x) + bw2/2 + 4;
+      const bh3 = Math.max(4, Math.min(isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6, 24));
+      const by0 = py(SUBJECT.y) - bh3/2 - 2, by1 = py(SUBJECT.y) + bh3/2 + 2;
+      const lw = Math.max.apply(null, lines.map(l => tw(l.s, l.mono)));
+      const lx0 = ed.anchor === "start" ? ed.x : ed.anchor === "end" ? ed.x - lw : ed.x - lw/2;
+      if(lx0 + lw > bx0 && lx0 < bx1 && top - 5 < by1 && top + h + 7 > by0) top = by1 + 8 > VH - 4 - h ? by0 - 8 - h : by1 + 8;
+    }
     items.push({x:ed.x, anchor:ed.anchor, top, lines});
   });
   items.push({x:px(0)+6, anchor:"start", top:py(0) - 4 - LH, lines:[{s:t("gridNote"), cls:"pd"}], fixed:true});
@@ -4877,8 +4901,8 @@ byId("catalog-grid").addEventListener("click",async e=>{const b=e.target.closest
 const planHost=byId("plan");let planDrag=null;
 byId("plan-edit-toggle").addEventListener("click",()=>{const on=!planHost.classList.contains("plan-edit-on");planHost.classList.toggle("plan-edit-on",on);byId("plan-edit-toggle").textContent=on?"إيقاف تحريك العناصر":"تفعيل تحريك العناصر";});
 planHost.addEventListener("pointerdown",e=>{const h=e.target.closest(".edit-handle");if(!h||!planHost.classList.contains("plan-edit-on"))return;planDrag={type:h.dataset.edit,index:+h.dataset.index};e.preventDefault();});
-window.addEventListener("pointermove",e=>{if(!planDrag)return;const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERA:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){o.x=x;o.y=y;buildPlan();}});
-window.addEventListener("pointerup",()=>{if(planDrag){planDrag=null;buildPlan();buildSummary();autoDraft();}});
+window.addEventListener("pointermove",e=>{if(!planDrag)return;const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERA:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
+window.addEventListener("pointerup",()=>{if(planDrag){planDrag=null;briefVer++;buildPlan();buildSummary();if(shotSrc==="draft"){SHOTS=draftShots();shotVer=briefVer;}renderShots();autoDraft();}});
 renderProjects();renderCatalog();
 byId("local-preview").addEventListener("click",()=>{
   keyMissing=true;session=null;document.body.classList.remove("locked");byId("login").hidden=true;byId("signout").hidden=true;
