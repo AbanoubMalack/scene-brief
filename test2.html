@@ -486,6 +486,15 @@ html[dir=ltr] .login-kicker{text-align:left}
 #tab-brief.show-sample #sample-empty{display:block}
 .sample-empty .btn{margin-top:var(--s2)}
 #p-sheet{scroll-margin-top:190px}#msg{scroll-margin-top:200px}
+
+/* patch13: subject footprint, side elements, suggestion card */
+.psw{fill:var(--text);fill-opacity:.14;stroke:var(--text);stroke-width:1.5}
+.psd{fill:none;stroke:var(--text);stroke-width:1.2;stroke-dasharray:3 2;opacity:.85}
+#sugg .kvr{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+#sugg .kvr>span:first-child{color:var(--dim,#9aa3af);flex:none}
+#sugg .kvr>span:last-child{text-align:end;min-width:0}
+.sugg-note{font-size:13px}
+.sugg-mark{color:#e8a33d;font-size:12.5px;font-weight:600}
 </style>
 </head>
 <body>
@@ -661,6 +670,8 @@ html[dir=ltr] .login-kicker{text-align:left}
         <div id="summary"></div>
         <h2 class="sh" id="h-gearn" data-i18n="hGearN" hidden></h2>
         <div id="gearn" hidden></div>
+        <h2 class="sh" id="h-sugg" hidden></h2>
+        <div id="sugg" hidden></div>
         <h2 class="sh" id="h-shots" data-i18n="hShots" hidden></h2>
         <div id="shots" hidden></div>
         <h2 class="sh" id="h-linked" data-i18n="hLinked" hidden></h2>
@@ -1286,6 +1297,18 @@ function arrow(x, y, ang, len){
 }
 const camIcon  = (x,y) => `<g class="pc"><rect x="${r1(x-9)}" y="${r1(y-5)}" width="18" height="12" rx="2"/><path d="M${r1(x-4)} ${r1(y-5)}L${r1(x-6)} ${r1(y-10)}H${r1(x+6)}L${r1(x+4)} ${r1(y-5)}"/></g>`;
 const subjIcon = (x,y) => `<circle class="ps" cx="${r1(x)}" cy="${r1(y)}" r="9"/>`;
+/* the subject at its real footprint when the analysis gave a width: a wide wall or object becomes a rectangle, a person stays the dot; side elements join as dashed marks */
+const sideMarks = () => (SUBJECT.sides || []).map(sd => {
+  const sx = px(sd.x), sy = py(sd.y), sw = isNum(sd.w) && sd.w > 0 ? Math.min(sd.w, ROOM.w)*S : 0;
+  return sw >= 10 ? `<rect class="psd" x="${r1(sx - sw/2)}" y="${r1(sy - 3)}" width="${r1(sw)}" height="6" rx="3"/>` : `<circle class="psd" cx="${r1(sx)}" cy="${r1(sy)}" r="6"/>`;
+}).join("");
+const subjShape = (x,y) => {
+  const wpx = SUBJECT && isNum(SUBJECT.w) && SUBJECT.w > 0 ? Math.min(SUBJECT.w, ROOM.w)*S : 0;
+  if(wpx < 10) return subjIcon(x,y) + sideMarks();
+  const dpx = SUBJECT && isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6;
+  const hh = Math.max(4, Math.min(dpx, 24));
+  return `<rect class="psw" x="${r1(x - wpx/2)}" y="${r1(y - hh/2)}" width="${r1(wpx)}" height="${r1(hh)}" rx="3"/>` + sideMarks();
+};
 const fixIcon  = (x,y,l) => `<circle class="pf" cx="${r1(x)}" cy="${r1(y)}" r="${R}"/><text class="pl" x="${r1(x)}" y="${r1(y+4.5)}" text-anchor="middle">${esc(l)}</text>`;
 
 /* ---------- label layout: labels closer than 14px are nudged apart ---------- */
@@ -1398,7 +1421,7 @@ function buildPlan(elId, pid){
   if(pm) g += pathSVG(pid, mk);
   else g += `<polygon class="pcone" clip-path="url(#${pid}-room)" points="${r1(ax)},${r1(ay)} ${CAMERA.aim ? coneAt(-half) : r1(ax-dx) + "," + r1(far)} ${CAMERA.aim ? coneAt(half) : r1(ax+dx) + "," + r1(far)}"/>`;
   if(!pm) g += CAMERA.aim ? `<g transform="rotate(${r1(90 - aimA*180/Math.PI)} ${r1(ax)} ${r1(ay)})">${camIcon(ax, ay)}</g>` : camIcon(ax, ay);
-  g += subjIcon(px(SUBJECT.x), py(SUBJECT.y));
+  g += subjShape(px(SUBJECT.x), py(SUBJECT.y));
 
   const items = [];
   let e = edge(ax, 10);
@@ -1406,6 +1429,7 @@ function buildPlan(elId, pid){
   if(!pm) items.push({x:e.x, anchor:e.anchor, top:ay + 14, lines:[{s:t("cam")(CAMERA.fov), cls:"pt"}]});
   e = edge(px(SUBJECT.x), 12);
   items.push({x:e.x, anchor:e.anchor, top:py(SUBJECT.y) + 15, lines:[{s:L(SUBJECT.label), cls:"pt"}]});
+  (SUBJECT.sides || []).forEach(sd => { if(!sd.label) return; const se = edge(px(sd.x), 10); items.push({x:se.x, anchor:se.anchor, top:py(sd.y) + 12, lines:[{s:L(sd.label), cls:"pd"}]}); });
 
   FIXTURES.forEach(f => {
     const fx = px(f.x), fy = py(f.y), aim = f.aim || SUBJECT;
@@ -1800,8 +1824,8 @@ function shapeBits(m){
   const cp = m === "video" ? '"camera_path":[{"size":"' + codes("coverage") + '","movement":"' + codes("movement") + '","angle":"eye|low|high|overhead|dutch" or null,"x":number,"y":number,"to":{"x":number,"y":number} or null,"fov":number or null,"lighting_change":' + T + ' or null}, 1 to 6 shots in shooting order],' : "";
   return {
     T,
-    brief:'"brief":{"location":"' + codes("location") + '" or null,"time":"' + codes("time") + '" or null,"mood":' + T + ' or null,"camera":null,"lenses":null,"kit":null,"blocking":' + T + ' or null' + vb + '}',
-    plan:'"lighting_plan":{"room":{"w":number,"d":number},"camera":{"x":number,"y":number,"fov":number},' + cp + '"subject":{"x":number,"y":number,"label":' + T + ' or null},"window":{"wall":"left|right|back","from":number,"to":number} or null,"fixtures":[{"role":"key|fill|back|practical","name":' + T + ',"purpose":' + T + ',"principle":"' + PRINCIPLES.join("|") + '","x":number,"y":number,"h":number or null,"stops":number or null,"cct":number or null,"aim":{"x":number,"y":number} or null}]}'
+    brief:'"brief":{"location":"' + codes("location") + '" or null,"time":"' + codes("time") + '" or null,"time_note":' + T + ' or null,"mood":' + T + ' or null,"camera":null,"lenses":null,"kit":null,"blocking":' + T + ' or null' + vb + '},"suggestion":{"camera":' + T + ' or null,"lens":' + T + ' or null,"settings":' + T + ' or null,"lighting":' + T + ' or null}',
+    plan:'"lighting_plan":{"room":{"w":number,"d":number},"camera":{"x":number,"y":number,"fov":number},' + cp + '"subject":{"x":number,"y":number,"label":' + T + ' or null,"w":number or null,"d":number or null,"kind":"person|wall|object" or null,"sides":[{"label":' + T + ' or null,"x":number,"y":number,"w":number or null}, up to 4 items] or null},"window":{"wall":"left|right|back","from":number,"to":number} or null,"fixtures":[{"role":"key|fill|back|practical","name":' + T + ',"purpose":' + T + ',"principle":"' + PRINCIPLES.join("|") + '","x":number,"y":number,"h":number or null,"stops":number or null,"cct":number or null,"aim":{"x":number,"y":number} or null}]}'
   };
 }
 /* the rule that keeps the model inside the fixed principle list and away from photometric numbers */
@@ -1820,10 +1844,11 @@ function buildPrompt(desc, refs, m){
     "You are a cinematographer. Look at this location photo and the user's description. Return ONLY JSON with exactly these field names and this shape (where a value is written as X or null, null is allowed):",
     shape,
     'Every text field must be given in both languages as {"ar":"...","en":"..."}: Arabic in "ar", English in "en". Write the Arabic in Egyptian colloquial Arabic (عامية مصرية), the way a director talks to a crew on set: short, direct, respectful, not formal MSA and not slang. Keep technical terms, units, numbers, model names and camera settings exactly as they are (ISO, T2.8, 5600K, key light, fill, LED). mood is three words describing the mood of the photo; blocking describes where the subject sits or stands and what they do, as visible.',
-    "Base lighting only on what is visible in the photo. Use null for anything you cannot tell. Do not invent facts about the location. Camera body, lenses and lighting kit cannot be seen in a photo, so always return null for them.",
-    "Plan coordinates are metres on a top-down plan, estimated from the photo: x runs from the left wall to the right wall; y runs from the camera line (y = 0, the bottom edge, where the camera stands) to the far wall. room is the estimated floor size. camera is where the photo was taken from and fov its horizontal field of view in degrees. subject is the main person or object in frame. window is the main window wall, with from/to the span along that wall in metres.",
-    "fixtures: only light sources you can see or clearly infer from the light and shadows (windows, lamps, ceiling lights, screens). Roles: key = main shaping light, fill = softer light on the shadow side, back = separation light from behind the subject, practical = a lamp or screen visible in the frame. stops = brightness relative to the key in photographic stops (key = 0, dimmer sources negative). cct = colour temperature in kelvin. h = height above the floor in metres. aim = the point the light travels toward, or null for toward the subject. Keep every position inside the room: put a source outside a window on the wall at the window. If no light sources are visible, return an empty fixtures array.",
+    "Base lighting on what is visible or clearly inferable in the photo. Use null for anything you cannot tell. Do not invent facts about the location. brief.camera, brief.lenses and brief.kit stay null: they cannot be seen in a photo. Your recommended camera, lens, exposure and lighting for this shot go in the suggestion object instead, written as advice, never as facts about the photo.",
+    "Plan coordinates are metres on a top-down plan, estimated from the photo: x runs from the left wall to the right wall; y runs from the camera line (y = 0, the bottom edge, where the camera stands) to the far wall. room is the estimated floor size. camera is where the photo was taken from and fov its horizontal field of view in degrees. subject is the main person or object in frame. window is the main window wall, with from/to the span along that wall in metres. subject.w and subject.d are the subject's real width and depth in metres when the subject has a visible size (a wide wall, an altar screen, a sofa, a car): fill them in so the plan shows its true footprint, with kind = wall for a wide flat subject like an icon screen or a backdrop, object for furniture or a large prop, person for a human. Leave w, d and kind null only for a subject with no meaningful size. subject.sides lists up to 4 secondary elements that matter to the shot (side doors, icons, columns, furniture), each with its label, its position and its width when it has one.",
+    "fixtures: only light sources you can see or clearly infer from the light and shadows (windows, lamps, ceiling lights, screens). Roles: key = main shaping light, fill = softer light on the shadow side, back = separation light from behind the subject, practical = a lamp or screen visible in the frame. stops = brightness relative to the key in photographic stops (key = 0, dimmer sources negative). cct = colour temperature in kelvin. h = height above the floor in metres. aim = the point the light travels toward, or null for toward the subject. Keep every position inside the room: put a source outside a window on the wall at the window. List every light source that is visible or clearly shaping the light: windows, openings, chandeliers, ceiling lights, lamps, candles, screens, and daylight or warm spill coming through doors and arches. Never return an empty fixtures array while light is visible in the photo. For each source judge its quality and colour temperature and put the temperature in cct (warm lamps near 2700-3200 K, daylight near 5600 K). When the photo gives no clear clue about the time of day, choose the most likely brief.time and say how sure you are in brief.time_note (for example: low confidence, the light could be artificial).",
     principleRule(),
+    "suggestion: your own recommendation for shooting here, always filled in, even when you know nothing about the user's gear. camera = the kind of camera that suits this shot (for example: a mirrorless body that handles low light well). lens = a focal length or zoom range that fits the framing (for example: a wide 16-24 mm for a wide interior). settings = practical exposure hints for this place (use a tripod, keep ISO low, the shutter speed a dim interior needs). lighting = the one or two lights worth adding or shaping here, in one short sentence. Write all four as advice for the user and never name a price.",
     modeRule(m),
     m === "video" ? "angle (per shot) = where the camera sits relative to the subject: eye = at eye level, low = below looking up, high = above looking down, overhead = straight down, dutch = tilted. Use null when you cannot tell." : "",
     gearRule()
@@ -1852,6 +1877,8 @@ const bi = (v, p) => {
   return a && e ? {ar:a, en:e} : null;
 };
 const asObj = (v, p) => v && typeof v === "object" && !Array.isArray(v) ? v : fail(p + " is missing or not an object");
+/* optional add-on fields never fail the whole analysis: a malformed one is dropped */
+const biOpt = v => { try{ return bi(v, "optional"); }catch(e){ return null; } };
 function validate(d, m){
   m = m === "video" ? "video" : "photo";
   d = asObj(d, "root");
@@ -1869,13 +1896,16 @@ function validate(d, m){
     }
     else brief[f.id] = bi(v, "brief." + f.id);
   });
+  const tnote = biOpt(b.time_note);
   const rm = asObj(p.room, "lighting_plan.room"), w = nreq(rm.w, "room.w"), dd = nreq(rm.d, "room.d");
   if(w < 1 || w > 50 || dd < 1 || dd > 50) fail("room size must be between 1 and 50 m");
   const c = asObj(p.camera, "lighting_plan.camera"), fov = nreq(c.fov, "camera.fov");
   if(fov < 10 || fov > 140) fail("camera.fov must be between 10 and 140 degrees");
   const camera = {x:clamp(nreq(c.x, "camera.x"), 0, w), y:clamp(nreq(c.y, "camera.y"), 0.25, dd), fov};
   const sj = asObj(p.subject, "lighting_plan.subject");
-  const subject = {x:clamp(nreq(sj.x, "subject.x"), 0, w), y:clamp(nreq(sj.y, "subject.y"), 0, dd), label:bi(sj.label, "subject.label") || {ar:"الشخص", en:"Subject"}};
+  const subject = {x:clamp(nreq(sj.x, "subject.x"), 0, w), y:clamp(nreq(sj.y, "subject.y"), 0, dd), label:bi(sj.label, "subject.label") || {ar:"الشخص", en:"Subject"},
+    w:nopt(sj.w, "subject.w"), d:nopt(sj.d, "subject.d"), kind:["person","wall","object"].indexOf(sj.kind) >= 0 ? sj.kind : null,
+    sides:Array.isArray(sj.sides) ? sj.sides.slice(0, 4).map((sd, si) => { try{ sd = asObj(sd, "subject.sides[" + si + "]"); return {label:biOpt(sd.label), x:clamp(nreq(sd.x, "subject.sides[" + si + "].x"), 0, w), y:clamp(nreq(sd.y, "subject.sides[" + si + "].y"), 0, dd), w:nopt(sd.w, "subject.sides[" + si + "].w")}; }catch(e){ return null; } }).filter(Boolean) : []};
   if(!Array.isArray(p.fixtures)) fail("lighting_plan.fixtures must be an array");
   const fixtures = p.fixtures.slice(0, 12).map((f, i) => {
     const q = "fixtures[" + i + "]";
@@ -1914,7 +1944,12 @@ function validate(d, m){
   }
   let gear = null;
   if(gearActive() && d.gear != null){ const g = asObj(d.gear, "gear"); gear = {missing:bilist(g.missing, "gear.missing"), alt:bilist(g.cheap_alternatives, "gear.cheap_alternatives")}; }
-  return {brief, room:{w, d:dd}, camera, subject, window:win, fixtures, path, gear};
+  let sugg = null;
+  if(d.suggestion && typeof d.suggestion === "object" && !Array.isArray(d.suggestion)){
+    const sg = {camera:biOpt(d.suggestion.camera), lens:biOpt(d.suggestion.lens), settings:biOpt(d.suggestion.settings), lighting:biOpt(d.suggestion.lighting)};
+    if(sg.camera || sg.lens || sg.settings || sg.lighting) sugg = sg;
+  }
+  return {brief, room:{w, d:dd}, camera, subject, window:win, fixtures, path, gear, sugg, tnote:tnote || null};
 }
 /* up to 5 #rrggbb colours, or null */
 function palOf(v, p){
@@ -1968,6 +2003,7 @@ function applyResult(r){
   PATH = r.path || null;
   LINKED = Array.isArray(r.linked_reference_ids) ? r.linked_reference_ids.slice() : [];
   GEARN = gearActive() ? (r.gear || {missing:[], alt:[]}) : null;
+  SUGG = r.sugg || null; TIMENOTE = r.tnote || null;
   briefVer++;
   source = "ai";
   applyLang();
@@ -2968,6 +3004,7 @@ byId("gear-clear").addEventListener("click", () => {
 
 /* the gear check in the brief: what the model says is missing and the cheap stand-ins */
 let GEARN = null;                      // {missing:[{ar,en}], alt:[{ar,en}]} from the last analysis, or null
+let SUGG = null, TIMENOTE = null;     // the always-on shooting suggestion and the time-of-day confidence note from the last analysis
 function renderGearN(){
   const h = byId("h-gearn"), box = byId("gearn"), on = !!GEARN;
   h.hidden = box.hidden = !on;
@@ -2975,6 +3012,21 @@ function renderGearN(){
   const col = (k, a) => a.length ? `<div class="gcol"><b>${esc(t(k))}</b><ul class="ndl">${a.map(x => `<li>${techify(L(x))}</li>`).join("")}</ul></div>` : "";
   box.innerHTML = (GEARN.missing.length || GEARN.alt.length) ? col("gMissing", GEARN.missing) + col("gAlt", GEARN.alt) : `<p class="note">${esc(t("gNone"))}</p>`;
 }
+/* the suggestion card: the model's own camera/lens/settings/lighting advice, clearly marked as a suggestion, never a fact from the photo */
+function renderSugg(){
+  const h = byId("h-sugg"), box = byId("sugg");
+  if(!h || !box) return;
+  const on = !!(SUGG || TIMENOTE);
+  h.hidden = box.hidden = !on;
+  if(!on){ box.innerHTML = ""; return; }
+  h.textContent = t("hSugg");
+  const row = (k, v) => v ? `<div class="kvr"><span>${esc(k)}</span><span>${techify(L(v))}</span></div>` : "";
+  box.innerHTML = (TIMENOTE ? `<p class="note sugg-note">${esc(t("suggTime"))}${esc(t("sep"))}${techify(L(TIMENOTE))}</p>` : "")
+    + (SUGG ? `<p class="note sugg-mark">${esc(t("suggMark"))}</p>`
+    + row(t("suggCam"), SUGG.camera) + row(t("suggLens"), SUGG.lens) + row(t("suggSet"), SUGG.settings) + row(t("suggLight"), SUGG.lighting) : "");
+}
+Object.assign(STR.ar, {hSugg:"اقتراح التصوير", suggTime:"مدى الثقة في وقت اليوم", suggMark:"دي ترشيحات مقترحة للتصوير في المكان ده، مش حقائق من الصورة.", suggCam:"الكاميرا", suggLens:"العدسة", suggSet:"الإعدادات", suggLight:"الإضاءة"});
+Object.assign(STR.en, {hSugg:"Shooting suggestion", suggTime:"Time-of-day confidence", suggMark:"These are suggestions for shooting here, not facts from the photo.", suggCam:"Camera", suggLens:"Lens", suggSet:"Settings", suggLight:"Lighting"});
 
 /* ============ STAGE 5: LOOK SHEET ============ */
 function lookTitleDefault(){
@@ -3182,11 +3234,12 @@ function draftShots(){
     }));
   }
   const key = FIXTURES.find(f => f.letter.en === "K") || FIXTURES[0], mood = fieldBi("mood");
-  return [{
-    size:null, angle:null, lens:lensFromFov(CAMERA.fov), movement:"static",
-    light:key ? {ar:L2(key.role, "ar") + ": " + key.name.ar, en:L2(key.role, "en") + ": " + key.name.en} : null,
-    purpose:mood ? {ar:"المود: " + mood.ar, en:"Mood: " + mood.en} : null
-  }];
+  const kn = key ? {ar:L2(key.role, "ar") + ": " + key.name.ar, en:L2(key.role, "en") + ": " + key.name.en} : null;
+  /* three useful starting shots from the brief: wide to establish the place, medium to connect, close for the detail or emotion */
+  return ["wide", "medium", "close"].map((sz, i) => ({
+    size:sz, angle:null, lens:lensFromFov(CAMERA.fov / Math.pow(2, i)), movement:"static",
+    light:kn, purpose:PURPOSE[sz] || (mood ? {ar:"المود: " + mood.ar, en:"Mood: " + mood.en} : null)
+  }));
 }
 const L2 = (o, l) => o[l];
 function briefData(){
@@ -3212,9 +3265,15 @@ function buildShotsPrompt(){
   ].filter(Boolean).join("\n");
 }
 function validateShots(d){
-  d = asObj(d, "root");
-  if(!Array.isArray(d.shots) || !d.shots.length || d.shots.length > 12) fail("shots must be an array of 1 to 12 items");
-  return d.shots.map((s, i) => {
+  /* the model sometimes returns the list bare, or wrapped under a differently named key: accept the array wherever it sits */
+  let arr = null;
+  if(Array.isArray(d)) arr = d;
+  else if(d && typeof d === "object"){
+    if(Array.isArray(d.shots)) arr = d.shots;
+    else { const k2 = Object.keys(d).find(kk => Array.isArray(d[kk])); if(k2) arr = d[k2]; }
+  }
+  if(!arr || !arr.length || arr.length > 12) fail("shots must be an array of 1 to 12 items");
+  return arr.map((s, i) => {
     const q = "shots[" + i + "]";
     s = asObj(s, q);
     let lens = null;
@@ -3308,9 +3367,13 @@ async function genShots(){
   const tail = SHOTS.length ? MSG.slunchanged : null, k = SHOTS.length ? (shotSrc === "ai" ? "srcAi" : "srcDraft") : null;
   shotBusy = true; refreshNew();
   try{
-    const parsed = await callModel([], buildShotsPrompt());
-    let res;
-    try{ res = validateShots(parsed); }catch(e){ pShots.fail(e, tail, k); return; }
+    /* one press = one model call; a second call happens only when the first answer could not be used at all (bad JSON or a shape the reader cannot accept), and only once */
+    let res = null, err = null;
+    for(let attempt = 0; attempt < 2; attempt++){
+      try{ res = validateShots(await callModel([], buildShotsPrompt())); err = null; break; }
+      catch(e){ err = e; const retryable = (e instanceof ModelError && e.m === MSG.badjson) || e instanceof ShapeError; if(!retryable) break; }
+    }
+    if(err){ pShots.fail(err, tail, k); return; }
     SHOTS = res; shotSrc = "ai"; shotVer = briefVer;
     renderShots();
   }catch(e){ pShots.fail(e, tail, k); }
@@ -3615,7 +3678,7 @@ function renderNew(){
   byId("sl-keywarn").innerHTML = kw; byId("tod-keywarn").innerHTML = kw; byId("rc-keywarn").innerHTML = kw;
   byId("lk-status").textContent = ""; byId("sl-status").textContent = "";
   PANELS.forEach(p => p.render(false));
-  renderGearN(); renderLook(); renderShots(); renderGear(); renderTod(); renderRc(); refreshNew();
+  renderGearN(); renderSugg(); renderLook(); renderShots(); renderGear(); renderTod(); renderRc(); refreshNew();
 }
 
 /* ============ OWN STYLE LIBRARY (lighting, location, camera position) ============ */
@@ -5050,6 +5113,9 @@ function anDone(){
   { const _al7 = applyLang; applyLang = function(){ _al7(); lab(); const s2 = byId("an-status"); refreshAnalyze(); }; }
 })();
 { const _os5 = onSession; onSession = function(s){ const was = !!session; _os5(s); if(s && !was){ setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); } }; }
+
+/* --- H. church batch (patch13): prompt + validate + plan changes live in the base text reps; this marker lets the tests confirm the batch is in --- */
+var SB_PATCH13 = true;
 
 </script>
 </body>
