@@ -476,6 +476,16 @@ html[lang=ar] .sh{letter-spacing:0}
 html[dir=ltr] .login-card{direction:ltr}
 html[dir=ltr] .login-kicker{text-align:left}
 .login-card .login-local .btn{width:100%;min-height:46px}
+.an-status{font-size:13px;line-height:1.5;margin:6px 0;min-height:0}
+.an-status.hint{color:#e8a33d}
+.an-status.run{color:#c3c7cf}
+.an-status.ok,.an-done{color:#7bd88f}
+.an-done{background:rgba(123,216,143,.12);border:1px solid rgba(123,216,143,.5);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:15px;color:#1c6b32}
+#tab-brief[data-src=sample]:not(.show-sample) #h-sum,#tab-brief[data-src=sample]:not(.show-sample) #summary,#tab-brief[data-src=sample]:not(.show-sample) #p-plan{display:none}
+#tab-brief:not([data-src=sample]) #sample-empty,#tab-brief.show-sample #se-p{display:none}
+#tab-brief.show-sample #sample-empty{display:block}
+.sample-empty .btn{margin-top:var(--s2)}
+#p-sheet{scroll-margin-top:190px}#msg{scroll-margin-top:200px}
 </style>
 </head>
 <body>
@@ -1964,17 +1974,34 @@ function applyResult(r){
 }
 
 /* ---------- the one model call: every request goes through here ---------- */
+let _refreshing = null;
+async function freshToken(force){
+  if(!sb) return null;
+  try{
+    if(!force){
+      const g = await sb.auth.getSession(), ss = g.data && g.data.session;
+      if(ss && ss.access_token && (!ss.expires_at || ss.expires_at - Math.floor(Date.now() / 1000) > 90)) return ss.access_token;
+    }
+    if(!_refreshing) _refreshing = sb.auth.refreshSession().finally(() => { _refreshing = null; });
+    const r = await _refreshing, s2 = r && r.data && r.data.session;
+    if(s2 && s2.access_token) return s2.access_token;
+    if(!force){ const g2 = await sb.auth.getSession(); return g2.data && g2.data.session && g2.data.session.access_token || null; }
+  }catch(e){}
+  return null;
+}
 async function callModel(parts, schemaPrompt){
   const hasVideo = parts.some(p => p && p.file_data);
   if(!sb) throw new ModelError(MSG.nokey, "not signed in");
-  let tok = null;
-  try{ const g = await sb.auth.getSession(); tok = g.data && g.data.session && g.data.session.access_token; }catch(e){}
+  let tok = await freshToken(false);
   if(!tok) throw new ModelError(MSG.auth, "No session");
+  const doFetch = t => fetch(SUPABASE_URL + "/functions/v1/analyze",
+    {method:"POST", headers:{"Content-Type":"application/json", "apikey":SUPABASE_KEY, "Authorization":"Bearer " + t}, body:JSON.stringify({prompt:schemaPrompt, parts:parts})});
   let res;
-  try{
-    res = await fetch(SUPABASE_URL + "/functions/v1/analyze",
-      {method:"POST", headers:{"Content-Type":"application/json", "apikey":SUPABASE_KEY, "Authorization":"Bearer " + tok}, body:JSON.stringify({prompt:schemaPrompt, parts:parts})});
-  }catch(e){ throw new ModelError(MSG.net, String(e && e.message || e)); }
+  try{ res = await doFetch(tok); }catch(e){ throw new ModelError(MSG.net, String(e && e.message || e)); }
+  if(res.status === 401){                                  // token rejected: refresh once with the refresh token and retry once
+    const t2 = await freshToken(true);
+    if(t2){ try{ res = await doFetch(t2); }catch(e){ throw new ModelError(MSG.net, String(e && e.message || e)); } }
+  }
   const raw = await res.text();
   let data = null; try{ data = JSON.parse(raw); }catch(e){}
   if(!res.ok){
@@ -2023,12 +2050,12 @@ async function analyze(){
     let result;
     try{ result = validate(parsed, m); }catch(e){ showError(MSG.badshape, e.message); return; }
     result.linked_reference_ids = picked.map(r => r.id);
-    applyResult(result);
+    applyResult(result); anOk = true;
   }catch(e){
     if(e instanceof ModelError) showError(e.m, e.tech);
     else showError(MSG.http, String(e && e.message || e));
   }finally{
-    analyzing = false; refreshAnalyze();
+    analyzing = false; refreshAnalyze(); anDone();
   }
 }
 document.getElementById("analyze").addEventListener("click", analyze);
@@ -4971,6 +4998,58 @@ function lgLabels(){
   { const _al6 = applyLang; applyLang = function(){ _al6(); lgLabels(); }; }
   lgLabels();
 })();
+
+/* --- G. analyze flow: disabled until there is input, done/failed feedback, sample as empty state, scroll to top after login --- */
+var anOk = false;
+const anHasInput = () => !!chosenFile || !!(byId("yt-link").value || "").trim();   // a typed link counts: a wrong one gets the existing "not a YouTube link" message
+{ const _ra = refreshAnalyze; refreshAnalyze = function(){
+    _ra(); const b = byId("analyze"), h = byId("an-status");
+    const noIn = !keyMissing && !analyzing && !anHasInput();
+    if(noIn) b.disabled = true;
+    if(h){
+      if(analyzing){ h.className = "an-status run"; h.textContent = T2("بحلّل... استنى ولا تضغط تاني.", "Analysing... wait, do not press again."); }
+      else if(noIn){ h.className = "an-status hint"; h.textContent = T2("اختار صورة الأول (أو الصق لينك يوتيوب).", "Choose a photo first (or paste a YouTube link)."); }
+      else if(h.className.indexOf("ok") < 0) { h.className = "an-status"; h.textContent = ""; }
+    }
+  }; }
+(function(){
+  const b = byId("analyze"); if(!b) return;
+  const s = xel("div", "an-status"); s.id = "an-status"; s.setAttribute("role", "status"); s.setAttribute("aria-live", "polite"); b.parentNode.insertBefore(s, b.nextSibling);
+  const d = xel("div", "an-done"); d.id = "an-done"; d.setAttribute("role", "status"); d.hidden = true;
+  const sh = byId("p-sheet"); if(sh) sh.insertBefore(d, sh.firstChild);
+  byId("photo").addEventListener("change", () => setTimeout(refreshAnalyze, 0));
+  byId("yt-link").addEventListener("input", refreshAnalyze);
+  document.addEventListener("click", e => { if(e.target.closest(".paste-btn")) setTimeout(refreshAnalyze, 600); });
+  refreshAnalyze();
+})();
+function anDone(){
+  const d = byId("an-done"), h = byId("an-status");
+  if(anOk){
+    const m = T2("التحليل خلص، النتيجة تحت", "Analysis finished, the result is below");
+    if(d){ d.textContent = "✓ " + m; d.hidden = false; }
+    if(h){ h.className = "an-status ok"; h.textContent = "✓ " + m; }
+    const sh = byId("p-sheet"); if(sh && sh.scrollIntoView) sh.scrollIntoView({block:"start", behavior:"smooth"});
+    anOk = false;
+  } else {
+    if(d) d.hidden = true; if(h && h.className.indexOf("ok") >= 0){ h.className = "an-status"; h.textContent = ""; }
+    const m = byId("msg"); if(m && msgState && m.scrollIntoView) m.scrollIntoView({block:"center", behavior:"smooth"});
+  }
+  refreshAnalyze();
+}
+{ const _se = showError; showError = function(m, tech){ _se(m, /^HTTP 401/.test(tech || "") ? "" : tech); }; }
+/* sample brief becomes an empty state until a real analysis (or the user asks for the example) */
+(function(){
+  const tab = byId("tab-brief"), plan = byId("p-plan"); if(!tab || !plan) return;
+  const c = xel("section", "card sample-empty"); c.id = "sample-empty";
+  c.innerHTML = `<h2 id="se-h"></h2><p class="note" id="se-p"></p><button type="button" class="btn line" id="se-btn"></button>`;
+  plan.parentNode.insertBefore(c, plan);
+  const lab = () => { byId("se-h").textContent = T2("لسه مفيش تحليل", "No analysis yet"); byId("se-p").textContent = T2("اختار صورة واضغط «حلّل الصورة». هنا هتظهر خطة الإضاءة والمخطط من فوق وقايمة اللقطات. اللي ظاهر في الحقول دلوقتي قيم مبدئية تقدر تعدلها.", "Choose a photo and press Analyse. The lighting plan, top-down diagram and shot list appear here. The fields now hold starting values you can edit."); byId("se-btn").textContent = tab.classList.contains("show-sample") ? T2("اخفي المثال", "Hide the example") : T2("شوف مثال", "See an example"); };
+  byId("se-btn").addEventListener("click", () => { tab.classList.toggle("show-sample"); lab(); });
+  { const _rb = renderBadges; renderBadges = function(){ _rb(); tab.dataset.src = source; lab(); }; }
+  tab.dataset.src = source; lab();
+  { const _al7 = applyLang; applyLang = function(){ _al7(); lab(); const s2 = byId("an-status"); refreshAnalyze(); }; }
+})();
+{ const _os5 = onSession; onSession = function(s){ const was = !!session; _os5(s); if(s && !was){ setTimeout(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 60); } }; }
 
 </script>
 </body>
