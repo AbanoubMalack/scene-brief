@@ -495,6 +495,8 @@ html[dir=ltr] .login-kicker{text-align:left}
 #sugg .kvr>span:last-child{text-align:end;min-width:0}
 .sugg-note{font-size:13px}
 .sugg-mark{color:#e8a33d;font-size:12.5px;font-weight:600}
+
+.psl{fill:var(--text);font-size:10px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:2.5px}
 </style>
 </head>
 <body>
@@ -985,7 +987,7 @@ const STR = {
     legend:[
       ["الكاميرا","مكانها على المخطط، وبتبص لفوق"],
       ["مجال الرؤية","المساحة اللي العدسة شايفاها"],
-      ["الشخص","دايرة فاضية، هو اللي في الكادر"],
+      ["العنصر الأساسي","دايرة فاضية لشخص، أو شريط عريض لحائط أو عنصر كبير"],
       ["وحدة إضاءة","دايرة برتقالي، والحرف هو الدور: K key، F fill، B back، P practical"],
       ["درجة اللون","رقم صغير جنب الوحدة، زي 5600 K"],
       ["السهم","اتجاه الضوء"],
@@ -1059,7 +1061,7 @@ const STR = {
     legend:[
       ["Camera","its position on the plan, looking up the page"],
       ["Field of view","the area the lens sees"],
-      ["Subject","hollow circle, the person in frame"],
+      ["Subject","hollow circle for a person, a wide bar for a wall or a large element"],
       ["Fixture","amber circle; the letter is the role: K key, F fill, B back, P practical"],
       ["Colour temperature","small mono label beside each fixture, e.g. 5600 K"],
       ["Arrow","direction the light travels"],
@@ -1302,12 +1304,19 @@ const sideMarks = () => (SUBJECT.sides || []).map(sd => {
   const sx = px(sd.x), sy = py(sd.y), sw = isNum(sd.w) && sd.w > 0 ? Math.min(sd.w, ROOM.w)*S : 0;
   return sw >= 10 ? `<rect class="psd" x="${r1(sx - sw/2)}" y="${r1(sy - 3)}" width="${r1(sw)}" height="6" rx="3"/>` : `<circle class="psd" cx="${r1(sx)}" cy="${r1(sy)}" r="6"/>`;
 }).join("");
+/* width of the subject footprint in px, 0 when it is a point */
+const subjWpx = () => SUBJECT && isNum(SUBJECT.w) && SUBJECT.w > 0 ? Math.min(SUBJECT.w, ROOM.w)*S : 0;
+let subjOnBar = false;   // true when the subject label sits on the footprint bar, so buildPlan skips the separate label
 const subjShape = (x,y) => {
-  const wpx = SUBJECT && isNum(SUBJECT.w) && SUBJECT.w > 0 ? Math.min(SUBJECT.w, ROOM.w)*S : 0;
+  subjOnBar = false;
+  const wpx = subjWpx();
   if(wpx < 10) return subjIcon(x,y) + sideMarks();
   const dpx = SUBJECT && isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6;
   const hh = Math.max(4, Math.min(dpx, 24));
-  return `<rect class="psw" x="${r1(x - wpx/2)}" y="${r1(y - hh/2)}" width="${r1(wpx)}" height="${r1(hh)}" rx="3"/>` + sideMarks();
+  let out = `<rect class="psw" x="${r1(x - wpx/2)}" y="${r1(y - hh/2)}" width="${r1(wpx)}" height="${r1(hh)}" rx="3"/>`;
+  const lab = L(SUBJECT.label);
+  if(lab && tw(lab) <= wpx - 10){ subjOnBar = true; out += `<text class="psl" x="${r1(x)}" y="${r1(y + 3.5)}" text-anchor="middle">${esc(bidi(lab))}</text>`; }
+  return out + sideMarks();
 };
 const fixIcon  = (x,y,l) => `<circle class="pf" cx="${r1(x)}" cy="${r1(y)}" r="${R}"/><text class="pl" x="${r1(x)}" y="${r1(y+4.5)}" text-anchor="middle">${esc(l)}</text>`;
 
@@ -1407,8 +1416,15 @@ function buildPlan(elId, pid){
   g += `<rect class="pr" x="${r1(px(0))}" y="${r1(py(ROOM.d))}" width="${r1(ROOM.w*S)}" height="${r1(ROOM.d*S)}"/>`;
   if(WINDOW){
     const wl = WINDOW.wall, a = WINDOW.from, b = WINDOW.to;
-    const ln = wl === "right" ? [px(ROOM.w),py(a),px(ROOM.w),py(b)] : wl === "back" ? [px(a),py(ROOM.d),px(b),py(ROOM.d)] : [px(0),py(a),px(0),py(b)];
-    g += `<line class="pw" x1="${r1(ln[0])}" y1="${r1(ln[1])}" x2="${r1(ln[2])}" y2="${r1(ln[3])}"/>`;
+    /* a fixture already sitting on the window span stands for the window: do not draw the same window twice */
+    const covered = FIXTURES.some(f =>
+      wl === "back" ? Math.abs(f.y - ROOM.d) < 0.7 && f.x >= a - 0.3 && f.x <= b + 0.3
+      : wl === "left" ? f.x < 0.7 && f.y >= a - 0.3 && f.y <= b + 0.3
+      : Math.abs(f.x - ROOM.w) < 0.7 && f.y >= a - 0.3 && f.y <= b + 0.3);
+    if(!covered){
+      const ln = wl === "right" ? [px(ROOM.w),py(a),px(ROOM.w),py(b)] : wl === "back" ? [px(a),py(ROOM.d),px(b),py(ROOM.d)] : [px(0),py(a),px(0),py(b)];
+      g += `<line class="pw" x1="${r1(ln[0])}" y1="${r1(ln[1])}" x2="${r1(ln[2])}" y2="${r1(ln[3])}"/>`;
+    }
   }
 
   // field of view: the cone starts exactly at the camera position
@@ -1427,8 +1443,11 @@ function buildPlan(elId, pid){
   let e = edge(ax, 10);
   if(pm) pathLabels(items, mk);
   if(!pm) items.push({x:e.x, anchor:e.anchor, top:ay + 14, lines:[{s:t("cam")(CAMERA.fov), cls:"pt"}]});
-  e = edge(px(SUBJECT.x), 12);
-  items.push({x:e.x, anchor:e.anchor, top:py(SUBJECT.y) + 15, lines:[{s:L(SUBJECT.label), cls:"pt"}]});
+  if(!subjOnBar){
+    const wpx2 = subjWpx(), hh2 = Math.max(4, Math.min(isNum(SUBJECT.d) && SUBJECT.d > 0 ? Math.min(SUBJECT.d, ROOM.d)*S : 6, 24));
+    e = edge(px(SUBJECT.x), 12);
+    items.push({x:e.x, anchor:e.anchor, top:py(SUBJECT.y) + (wpx2 >= 10 ? hh2/2 + 12 : 15), lines:[{s:L(SUBJECT.label), cls:"pt"}]});
+  }
   (SUBJECT.sides || []).forEach(sd => { if(!sd.label) return; const se = edge(px(sd.x), 10); items.push({x:se.x, anchor:se.anchor, top:py(sd.y) + 12, lines:[{s:L(sd.label), cls:"pd"}]}); });
 
   FIXTURES.forEach(f => {
@@ -1461,7 +1480,7 @@ function buildLegend(elId){
   const icons = [
     mini(camIcon(18,20)),
     mini(`<polygon class="pcone" points="18,31 4,5 32,5"/>`),
-    mini(subjIcon(18,18)),
+    mini(`<circle class="ps" cx="10" cy="18" r="7"/><rect class="psw" x="19" y="13" width="13" height="10" rx="2"/>`),
     mini(fixIcon(18,18,L(ROLES.key.letter))),
     mini(`<text class="pm" x="18" y="21" text-anchor="middle" style="font-size:9px">5600 K</text>`),
     mini(arrow(6,18,0,20)),
@@ -3070,11 +3089,11 @@ function renderLook(){
 /* PNG: drawn on a canvas in the active language, with the same data the sheet shows */
 const PLAN_CSS = 'svg{background:#fff;font-family:"IBM Plex Sans Arabic","IBM Plex Sans","Segoe UI",Tahoma,Arial,sans-serif}' +
   '.pg{stroke:#d9d5c9;stroke-width:.75;fill:none}.pr{fill:none;stroke:#5c6370;stroke-opacity:.8;stroke-width:1.5}.pw{stroke:#5c6370;stroke-width:6}' +
-  '.pcone{fill:#e8a33d;fill-opacity:.14;stroke:none}.pc{fill:#fff;stroke:#1b1d22;stroke-width:1.5;stroke-linejoin:round}.ps{fill:none;stroke:#1b1d22;stroke-width:1.5}' +
+  '.pcone{fill:#e8a33d;fill-opacity:.14;stroke:none}.pc{fill:#fff;stroke:#1b1d22;stroke-width:1.5;stroke-linejoin:round}.ps{fill:none;stroke:#1b1d22;stroke-width:1.5}.psw{fill:#1b1d22;fill-opacity:.14;stroke:#1b1d22;stroke-width:1.5}.psd{fill:none;stroke:#1b1d22;stroke-width:1.2;stroke-dasharray:3 2}.plan-edit-handles{display:none}' +
   '.pf{fill:#e8a33d;stroke:#fff;stroke-width:2}.pa{stroke:#e8a33d;stroke-width:1.5;stroke-linecap:round}.pah{fill:#e8a33d}.pk{stroke:#5c6370;stroke-width:1.5;fill:none}' +
   '.pmv{stroke:#1b1d22;stroke-width:2.25;stroke-linecap:round;fill:none}.pmh{fill:#1b1d22}.pp{stroke:#5c6370;stroke-width:1.25;stroke-dasharray:4 4;fill:none}' +
   'text{font-size:12px;fill:#1b1d22;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}text.pnt{font-family:Consolas,monospace;font-weight:600;stroke:none}' +
-  'text.pm{font-family:Consolas,monospace;fill:#5c6370}text.pd{fill:#5c6370}text.pl{fill:#14161a;stroke:none;font-weight:600;font-size:13px}';
+  'text.pm{font-family:Consolas,monospace;fill:#5c6370}text.pd{fill:#5c6370}text.pl{fill:#14161a;stroke:none;font-weight:600;font-size:13px}text.psl{font-size:10px;font-weight:600}';
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("an image could not be loaded")); i.src = src; });
 function planImage(){
   const svg = byId("look-plan").querySelector("svg");
@@ -3235,10 +3254,26 @@ function draftShots(){
   }
   const key = FIXTURES.find(f => f.letter.en === "K") || FIXTURES[0], mood = fieldBi("mood");
   const kn = key ? {ar:L2(key.role, "ar") + ": " + key.name.ar, en:L2(key.role, "en") + ": " + key.name.en} : null;
-  /* three useful starting shots from the brief: wide to establish the place, medium to connect, close for the detail or emotion */
+  /* the purposes follow the subject: person wording for a person, group wording for a choir or a group, element wording for a wall or an object */
+  const person = !SUBJECT.kind || SUBJECT.kind === "person";
+  const slb = SUBJECT.label || {ar:"العنصر", en:"the subject"};
+  const grp = person && /كورال|جروب|مجموعة|فرقة|شعب|choir|group|crowd|band|ensemble/i.test(JSON.stringify([slb, fieldBi("blocking")]));
+  const P2 = grp ? {
+    wide:{ar:"بيعرّف المكان ومكان الجروب جواه.", en:"Establishes the space and where the group stands in it."},
+    medium:{ar:"بيربط الجروب بالمكان وبيوري ترتيبه.", en:"Connects the group to the space and shows its arrangement."},
+    close:{ar:"بيوصّل المشاعر من الوشوش.", en:"Carries the emotion from the faces."}
+  } : person ? PURPOSE : {
+    wide:{ar:"بيعرّف المكان وترتيبه.", en:"Establishes the space and its layout."},
+    medium:{ar:"بيركّز على " + slb.ar + ".", en:"Focuses on " + slb.en + "."},
+    close:{ar:"تفصيلة قريبة من " + slb.ar + ".", en:"A close detail of " + slb.en + "."}
+  };
+  /* the wide shot takes the suggested lens range when the suggestion card has one (e.g. 16-24 mm) */
+  const slens = SUGG && SUGG.lens ? String(SUGG.lens.en) : "";
+  const rng = slens.match(/(\d+)\s*[-–]\s*(\d+)\s*mm/), one = slens.match(/(\d+)\s*mm/);
+  const wideLens = rng ? rng[1] + "-" + rng[2] + " mm" : one ? one[1] + " mm" : lensFromFov(CAMERA.fov);
   return ["wide", "medium", "close"].map((sz, i) => ({
-    size:sz, angle:null, lens:lensFromFov(CAMERA.fov / Math.pow(2, i)), movement:"static",
-    light:kn, purpose:PURPOSE[sz] || (mood ? {ar:"المود: " + mood.ar, en:"Mood: " + mood.en} : null)
+    size:sz, angle:"eye", lens:i === 0 ? wideLens : lensFromFov(CAMERA.fov / Math.pow(2, i)), movement:"static",
+    light:kn, purpose:P2[sz] || (mood ? {ar:"المود: " + mood.ar, en:"Mood: " + mood.en} : null)
   }));
 }
 const L2 = (o, l) => o[l];
