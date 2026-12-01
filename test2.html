@@ -1516,8 +1516,8 @@ function buildPlan(elId, pid){
     if(f.cct != null) lines.push({s:kText(f.cct), cls:"pm", mono:true});
     lines.push({s:t("height")(f.h), cls:"pd"});
     const ed = edge(fx, R), h = lines.length*LH;
-    let top = fy - R - 4 - h;
-    if(top < 4) top = fy + R + 4;
+    let top = fy - 23 - 4 - h;
+    if(top < 4) top = fy + 23 + 4;
     /* never drop the label block onto the subject's footprint bar: push the whole block clear of it */
     const bw2 = subjWpx();
     if(bw2 >= 10){
@@ -4952,8 +4952,9 @@ byId("catalog-grid").addEventListener("click",async e=>{const b=e.target.closest
 const planHost=byId("plan");let planDrag=null;
 byId("plan-edit-toggle").addEventListener("click",()=>{const on=!planHost.classList.contains("plan-edit-on");planHost.classList.toggle("plan-edit-on",on);byId("plan-edit-toggle").textContent=on?"إيقاف تحريك العناصر":"تفعيل تحريك العناصر";});
 planHost.addEventListener("pointerdown",e=>{const h=e.target.closest(".edit-handle");if(!h||!planHost.classList.contains("plan-edit-on"))return;planDrag={type:h.dataset.edit,index:+h.dataset.index};e.preventDefault();});
-window.addEventListener("pointermove",e=>{if(!planDrag)return;if(planDrag.type==="camrot"){const svg2=planHost.querySelector("svg");if(!svg2)return;const pt2=svg2.createSVGPoint();pt2.x=e.clientX;pt2.y=e.clientY;const q2=pt2.matrixTransform(svg2.getScreenCTM().inverse());const rx2=Math.max(.1,Math.min(ROOM.w-.1,(q2.x-PAD)/S)),ry2=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q2.y-PAD)/S));const cc2=CAMERAS[planDrag.index||0];if(cc2&&Math.hypot(rx2-cc2.x,ry2-cc2.y)>=.4){cc2.aim={x:rx2,y:ry2};buildPlan();}return;}const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERAS[planDrag.index||0]:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
-window.addEventListener("pointerup",()=>{if(planDrag){planDrag=null;briefVer++;buildPlan();buildSummary();if(shotSrc==="draft"){SHOTS=draftShots();shotVer=briefVer;}renderShots();autoDraft();}});
+window.addEventListener("pointermove",e=>{if(!planDrag)return;if(planDrag.type==="camrot"){const svg2=planHost.querySelector("svg");if(!svg2)return;const pt2=svg2.createSVGPoint();pt2.x=e.clientX;pt2.y=e.clientY;const q2=pt2.matrixTransform(svg2.getScreenCTM().inverse());const rx2=Math.max(.1,Math.min(ROOM.w-.1,(q2.x-PAD)/S)),ry2=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q2.y-PAD)/S));const cc2=CAMERAS[planDrag.index||0];if(cc2&&Math.hypot(rx2-cc2.x,ry2-cc2.y)>=.4){cc2.aim={x:rx2,y:ry2};buildPlan();buildSummary();renderShots();}return;}const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERAS[planDrag.index||0]:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
+const planDragEnd=()=>{if(planDrag){planDrag=null;briefVer++;buildPlan();buildSummary();if(shotSrc==="draft"){SHOTS=draftShots();shotVer=briefVer;}renderShots();autoDraft();}};
+window.addEventListener("pointerup",planDragEnd);window.addEventListener("pointercancel",planDragEnd);
 renderProjects();renderCatalog();
 byId("local-preview").addEventListener("click",()=>{
   keyMissing=true;session=null;document.body.classList.remove("locked");byId("login").hidden=true;byId("signout").hidden=true;
