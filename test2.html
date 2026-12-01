@@ -511,6 +511,17 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
 .cam-opts input{width:64px;min-height:36px}
 .edit-handle.rot{fill:#fff;fill-opacity:.85;stroke-dasharray:2 3}
 .camnote{border-inline-start:3px solid var(--accent);padding-inline-start:8px}
+
+/* patch28 (v10): per-shot reactive lighting line, style chips, cam-opts wrap fix */
+.shotlight{border-inline-start:3px solid var(--accent);padding-inline-start:8px}
+.sg-wrap{margin-top:8px}
+.sg-row{display:flex;flex-wrap:wrap;gap:6px}
+.sg-chip{width:auto;min-height:36px;border:1px dashed var(--ink-dim,#8a8f98);border-radius:16px;background:transparent;color:var(--ink,#1b1d22);padding:0 12px;cursor:pointer;font-weight:600;font-size:var(--t14)}
+.sg-chip:active{background:var(--accent);color:#14161a;border-color:var(--accent)}
+.plan-editbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.plan-editbar>.note{flex-basis:100%}
+.cam-chips{flex-wrap:wrap;max-width:100%}
+.cam-opts{flex-wrap:wrap;max-width:100%}
 </style>
 </head>
 <body>
@@ -632,7 +643,12 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
 <div class="tabpanel" id="tab-brief" role="tabpanel" aria-labelledby="tb-brief">
     <main class="layout">
       <section class="card a-in" id="p-in" aria-labelledby="h-photo">
-        <h2 id="h-photo" data-i18n="hPhoto"></h2>
+        <h2 id="h-photo" data-i18n="hConcept"></h2>
+        <div class="field">
+          <label for="desc" data-i18n="descLabel"></label>
+          <input type="text" id="desc" maxlength="200" dir="auto" data-i18n-ph="descPh">
+        </div>
+        <div class="lbl" data-i18n="hPhotoOpt"></div>
         <input type="file" id="photo" accept="image/*" data-i18n-aria="chooseAria">
         <button type="button" class="btn line sm paste-btn" data-target="photo" data-i18n="pasteBtn"></button>
         <p class="note" data-i18n="photoNote"></p>
@@ -645,10 +661,6 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
             <div class="field"><label for="yt-end" data-i18n="ytEnd"></label><input type="text" id="yt-end" maxlength="9" dir="ltr" inputmode="numeric" data-i18n-ph="ytTimePh"></div>
           </div>
           <p class="note" data-i18n="ytNote"></p>
-        </div>
-        <div class="field mt">
-          <label for="desc" data-i18n="descLabel"></label>
-          <input type="text" id="desc" maxlength="200" dir="auto" data-i18n-ph="descPh">
         </div>
         <details class="styles" id="styles">
           <summary data-i18n="styHead"></summary>
@@ -5290,6 +5302,140 @@ function camNotes(){
   return out.join(" ");
 }
 { const _bs7 = buildSummary; buildSummary = function(){ _bs7(); const n7 = camNotes(); const el7 = byId("summary"); if(el7 && n7) el7.insertAdjacentHTML("beforeend", '<p class="note camnote">' + esc(n7) + '</p>'); }; }
+
+/* --- patch28 (v10): lighting reacts to camera direction + one-tap style ideas --- */
+Object.assign(STR.ar, {
+  hConcept:"فكرة المشهد",
+  hPhotoOpt:"صورة اللوكيشن (اختياري، مرجع للمكان بس)",
+  rlKey:"key", rlFill:"fill", rlBack:"back/ريم", rlKick:"kicker", rlPrac:"عملية",
+  sideR:"على يمين الكاميرا", sideL:"على شمال الكاميرا", sideC:"على محور الكاميرا",
+  posFront:"قدام الشخص", posBack:"ورا الشخص", posSide:"جنب الشخص",
+  lkNone:"مفيش إضاءة واصلة للوش من الزاوية دي: الوش هيطلع غامق، ارفع التعريض أو ضيف عاكس/إضاءة أمامية.",
+  lkContrast:"الـ key جاي من الجنب: تباين عالي على الوش (low-key) وضلال عميقة.",
+  shotLight:"الإضاءة من الزاوية دي: ",
+  sgLabel:"أفكار ستايل تتطبق بضغطة:",
+  sgRim:"ريم لايت يفصل الشخص عن الخلفية",
+  sgHaze:"هيز خفيف يبيّن الأشعة والعمق",
+  sgLow:"تباين أعلى (low-key): قلّل الـ fill درجة",
+  sgHigh:"إضاءة ناعمة (high-key): زوّد الـ fill درجة"
+});
+Object.assign(STR.en, {
+  hConcept:"Scene concept",
+  hPhotoOpt:"Location photo (optional, a reference for the place only)",
+  rlKey:"key", rlFill:"fill", rlBack:"back/rim", rlKick:"kicker", rlPrac:"practical",
+  sideR:"camera right", sideL:"camera left", sideC:"on the camera axis",
+  posFront:"in front of the subject", posBack:"behind the subject", posSide:"beside the subject",
+  lkNone:"No light reaches the face from this angle: it will go dark, raise the exposure or add a bounce/front light.",
+  lkContrast:"The key comes from the side: high contrast on the face (low-key), deep shadows.",
+  shotLight:"Lighting from this angle: ",
+  sgLabel:"Style ideas you can apply with one tap:",
+  sgRim:"Rim light separating the subject from the background",
+  sgHaze:"Light haze to show beams and depth",
+  sgLow:"More contrast (low-key): drop the fill one stop",
+  sgHigh:"Soft look (high-key): raise the fill one stop"
+});
+/* each light's role, side and angle recomputed against a given camera direction */
+function relLights(cam){
+  if(!cam || !SUBJECT) return [];
+  const ax = (cam.aim ? cam.aim.x : SUBJECT.x) - cam.x, ay = (cam.aim ? cam.aim.y : SUBJECT.y) - cam.y;
+  const al = Math.hypot(ax, ay) || 1, ux = ax/al, uy = ay/al;
+  const list = FIXTURES.map(f => {
+    const vx = f.x - SUBJECT.x, vy = f.y - SUBJECT.y;
+    const along = vx*ux + vy*uy;                 /* + beyond the subject (back side), - toward the camera */
+    const lat = vy*ux - vx*uy;                   /* + is camera right (canvas y runs down) */
+    const deg = Math.round(Math.atan2(Math.abs(lat), -along)*180/Math.PI);   /* 0 = dead front, 180 = dead back */
+    return {f, deg, lat};
+  });
+  const fronts = list.filter(o => o.f.letter && o.f.letter.en !== "P" && o.deg < 135);
+  let key = null;
+  fronts.forEach(o => { if(!key || (o.f.stops || 0) > (key.f.stops || 0)) key = o; });
+  list.forEach(o => {
+    const isP = o.f.letter && o.f.letter.en === "P";
+    o.role = isP ? "rlPrac" : o.deg >= 150 ? "rlBack" : o.deg >= 135 ? "rlKick" : (o === key ? "rlKey" : "rlFill");
+    o.pos = o.deg < 45 ? "posFront" : o.deg > 135 ? "posBack" : "posSide";
+    o.side = Math.abs(o.lat) < 0.4 ? "sideC" : o.lat > 0 ? "sideR" : "sideL";
+    o.key = o === key;
+  });
+  return list;
+}
+function shotCam8(sh){ const id = sh && sh.cam; return CAMERAS.find(c => c.id === id) || CAMERA || CAMERAS[0]; }
+function shotLightText(cam){
+  const L8 = relLights(cam);
+  if(!L8.length) return "";
+  const parts = L8.slice(0, 4).map(o => "«" + L(o.f.name) + "» = " + t(o.role) + "، " + t(o.pos) + " " + t(o.side) + " (" + o.deg + "°)");
+  let note = "";
+  const k = L8.find(o => o.key);
+  if(!k) note = t("lkNone");
+  else if(k.deg >= 60 && k.deg <= 120) note = t("lkContrast");
+  return t("shotLight") + parts.join("، ") + (note ? " " + note : "");
+}
+function paintShotLights(){
+  const box = byId("shotlist"); if(!box) return;
+  box.querySelectorAll(".shotlight").forEach(n => n.remove());
+  if(!SHOTS.length || !FIXTURES.length || !SUBJECT) return;
+  box.querySelectorAll(".sc").forEach(card => {
+    const sh = SHOTS[+card.dataset.i]; if(!sh) return;
+    const txt = shotLightText(shotCam8(sh)); if(!txt) return;
+    card.insertAdjacentHTML("beforeend", '<p class="note shotlight">' + esc(txt) + "</p>");
+  });
+}
+{ const _rs8 = renderShots; renderShots = function(){ _rs8(); paintShotLights(); }; }
+/* one-tap style ideas, generic for any scene; offered only when they fit the current setup */
+function styleIdeas(){
+  if(!CAMERA || !FIXTURES.length || !SUBJECT) return [];
+  const L8 = relLights(CAMERA), out = [];
+  if(!L8.some(o => o.f.letter && o.f.letter.en !== "P" && o.deg >= 135)) out.push("rim");
+  if(!FIXTURES.some(f => /هيز|haze/i.test((f.name.ar || "") + " " + (f.name.en || "")))) out.push("haze");
+  const fronts = L8.filter(o => o.key || o.role === "rlFill");
+  const dimmest = fronts.slice().sort((a, b) => (a.f.stops || 0) - (b.f.stops || 0))[0];
+  if(fronts.length >= 2 && dimmest && (dimmest.f.stops || 0) > -4) out.push("low");
+  if(fronts.length >= 1 && dimmest && (dimmest.f.stops || 0) < 2) out.push("high");
+  return out;
+}
+function applyIdea(kind){
+  const cam = CAMERA, s = SUBJECT;
+  if(kind === "rim"){
+    const ax = (cam.aim ? cam.aim.x : s.x) - cam.x, ay = (cam.aim ? cam.aim.y : s.y) - cam.y, al = Math.hypot(ax, ay) || 1;
+    FIXTURES.push({role:{en:"Back", ar:"Back light"}, letter:{en:"B", ar:"B"},
+      name:{ar:"ريم لايت مقترح", en:"Suggested rim light"},
+      purpose:{ar:"بيعمل حافة مضيئة بتفصل الشخص عن الخلفية.", en:"Adds a glowing edge that separates the subject from the background."},
+      principle:"backlight_separation",
+      x:r1(clamp(s.x + ax/al*1.2, 0.2, ROOM.w - 0.2)), y:r1(clamp(s.y + ay/al*1.2, 0.2, ROOM.d - 0.2)),
+      h:2.2, stops:-1, cct:5600, aim:{x:s.x, y:s.y}});
+  }
+  if(kind === "haze"){
+    const L8 = relLights(cam), k = L8.find(o => o.key) || L8[0];
+    FIXTURES.push({role:{en:"Practical", ar:"Practical"}, letter:{en:"P", ar:"P"},
+      name:{ar:"هيز خفيف (hazer)", en:"Light haze (hazer)"},
+      purpose:{ar:"بيخلي أشعة النور والعمق ظاهرين في الكادر.", en:"Makes light beams and depth visible in frame."},
+      principle:null,
+      x:r1((k.f.x + s.x)/2), y:r1((k.f.y + s.y)/2),
+      h:null, stops:null, cct:null, aim:null});
+  }
+  if(kind === "low" || kind === "high"){
+    const L8 = relLights(cam).filter(o => o.key || o.role === "rlFill");
+    const d = L8.slice().sort((a, b) => (a.f.stops || 0) - (b.f.stops || 0))[0];
+    if(d) d.f.stops = (d.f.stops || 0) + (kind === "low" ? -1 : 1);
+  }
+  briefVer++; buildPlan(); buildLegend(); buildSummary(); renderShots();
+}
+{ const _bs8 = buildSummary; buildSummary = function(){
+  _bs8();
+  const el8 = byId("summary");
+  if(el8){
+    el8.querySelectorAll(".sg-wrap").forEach(n => n.remove());
+    const ideas = styleIdeas();
+    if(ideas.length) el8.insertAdjacentHTML("beforeend", '<div class="sg-wrap"><p class="note">' + esc(t("sgLabel")) + '</p><div class="sg-row">' + ideas.map(k => '<button type="button" class="sg-chip" data-sg="' + k + '">＋ ' + esc(t("sg" + k[0].toUpperCase() + k.slice(1))) + "</button>").join("") + "</div></div>");
+  }
+  paintShotLights();
+}; }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sg]");
+  if(b) applyIdea(b.dataset.sg);
+});
+
+/* strings added above arrived after the first applyLang: re-apply so data-i18n nodes pick them up */
+applyLang();
 
 </script>
 </body>
