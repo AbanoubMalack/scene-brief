@@ -2252,8 +2252,31 @@ async function callModel(parts, schemaPrompt){
     const why = data.promptFeedback && data.promptFeedback.blockReason;
     throw new ModelError(MSG.blocked, "HTTP " + res.status + (why ? ": blockReason " + why : "") + (cand && cand.finishReason ? ": finishReason " + cand.finishReason : ""));
   }
-  try{ return JSON.parse(part.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); }
-  catch(e){ throw new ModelError(MSG.badjson, "HTTP " + res.status + ": " + part.text.slice(0, 200)); }
+  const lo = parseLoose(part.text);
+  if(lo) return lo;
+  const tx = part.text; window.__lastRaw = tx;
+  throw new ModelError(MSG.badjson, "HTTP " + res.status + " (" + tx.length + " chars): " + (tx.length > 700 ? tx.slice(0, 350) + " ... " + tx.slice(-350) : tx));
+}
+/* parse model JSON; if it was cut off or slightly malformed, close open strings/brackets and drop the unfinished tail */
+function parseLoose(txt){
+  let t = String(txt || "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  try{ return JSON.parse(t); }catch(e){}
+  const a = t.indexOf("{"); if(a < 0) return null; t = t.slice(a);
+  const closeUp = x => {
+    const st = []; let inS = false, esc = false;
+    for(const ch of x){
+      if(inS){ if(esc) esc = false; else if(ch === "\\") esc = true; else if(ch === '"') inS = false; continue; }
+      if(ch === '"') inS = true; else if(ch === "{" || ch === "[") st.push(ch); else if(ch === "}" || ch === "]") st.pop();
+    }
+    let y = x; if(inS){ if(esc) y = y.slice(0, -1); y += '"'; }
+    y = y.replace(/[,:\s]+$/, "");
+    return y + st.reverse().map(c => c === "{" ? "}" : "]").join("");
+  };
+  for(let i = 0; i < 60 && t.length > 1; i++){
+    try{ const o = JSON.parse(closeUp(t)); if(o && typeof o === "object") return o; }catch(e){}
+    const c = t.lastIndexOf(","); if(c < 1) break; t = t.slice(0, c);
+  }
+  return null;
 }
 
 /* ---------- pick the most relevant references for a scene concept ---------- */
@@ -2294,11 +2317,26 @@ async function analyze(){
     if(yid) mparts.push(videoPart(yid, clip));
     const f35 = chosenFile ? await readFocal35(chosenFile) : null;
     const picked = pickedRefs(), m = mode, descTxt = document.getElementById("desc").value.trim();
-    const cat = picked.length ? [] : rankRefs(descTxt).slice(0, descTxt ? 30 : 50).map(refForCatalog);
-    const allowed = new Set(picked.map(r => r.id).concat(cat.map(c => c.id)));
-    const parsed = await callModel(mparts, buildPrompt(descTxt, picked.map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : ""));
-    let result;
-    try{ result = validate(parsed, m); }catch(e){ showError(MSG.badshape, e.message); return; }
+    const ranked = picked.length ? [] : rankRefs(descTxt);
+    let parsed = null, result = null, allowed = null, lastErr = null;
+    for(let attempt = 0; attempt < 2 && !result; attempt++){
+      const cat = ranked.slice(0, attempt ? 12 : (descTxt ? 30 : 50)).map(refForCatalog);
+      allowed = new Set(picked.map(r => r.id).concat(cat.map(c => c.id)));
+      const shortNote = attempt ? "\nIMPORTANT: your previous answer was cut off or malformed. Keep EVERY text value very short (at most 12 words), keep lists to the minimum, and return complete, valid JSON." : "";
+      try{
+        parsed = await callModel(mparts, buildPrompt(descTxt, picked.map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : "") + shortNote);
+        result = validate(parsed, m);
+      }catch(e){
+        lastErr = e; result = null;
+        const retryable = (e instanceof ModelError && (e.m === MSG.badjson || e.m === MSG.truncated)) || !(e instanceof ModelError);
+        if(!retryable || attempt) break;
+      }
+    }
+    if(!result){
+      if(lastErr instanceof ModelError && lastErr.m !== MSG.badjson && lastErr.m !== MSG.truncated) throw lastErr;
+      showError({ar:"الذكاء الاصطناعي رجّع رد ناقص مرتين ورا بعض (حاولت تاني تلقائي بمراجع أقل). مفيش حاجة اتغيرت. جرّب تاني بعد دقيقة، أو اكتب وصف أقصر، أو شيل المراجع اللي اخترتها.", en:"The AI returned an incomplete answer twice in a row (I retried automatically with fewer references). Nothing was changed. Try again in a minute, shorten the scene idea, or untick the references you picked."}, lastErr instanceof ModelError ? lastErr.tech : String(lastErr && lastErr.message || lastErr));
+      return;
+    }
     const ru = parseRefUse(parsed, allowed, picked);
     result.linked_reference_ids = ru.length ? ru.map(u => u.id) : picked.map(r => r.id);
     applyResult(result); RUSE = ru; renderLinked(); anOk = true;
