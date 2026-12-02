@@ -2620,14 +2620,16 @@ async function analyze(){
     if(yid) mparts.push(videoPart(yid, clip));
     const f35 = chosenFile ? await readFocal35(chosenFile) : null;
     const picked = pickedRefs(), m = mode, descTxt = document.getElementById("desc").value.trim();
+    const manual8 = Array.from(window.__man8 || []).map(id => REFS.find(r => r.id === id)).filter(Boolean);
     const ranked = picked.length ? [] : rankRefs(descTxt);
     let parsed = null, result = null, allowed = null, lastErr = null;
     for(let attempt = 0; attempt < 2 && !result; attempt++){
       const cat = ranked.slice(0, attempt ? 12 : (descTxt ? 30 : 50)).map(refForCatalog);
-      allowed = new Set(picked.map(r => r.id).concat(cat.map(c => c.id)));
+      allowed = new Set(picked.map(r => r.id).concat(manual8.map(r => r.id)).concat(cat.map(c => c.id)));
+      window.__lean8 = attempt > 0;
       const shortNote = attempt ? "\nIMPORTANT: your previous answer was cut off or malformed. Keep EVERY text value very short (at most 12 words), keep lists to the minimum, and return complete, valid JSON." : "";
       try{
-        parsed = await callModel(mparts, buildPrompt(descTxt, picked.map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : "") + shortNote, {noRetry:true, loose:true});
+        parsed = await callModel(mparts, buildPrompt(descTxt, picked.concat(manual8.filter(r => !picked.includes(r))).map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : "") + shortNote, {noRetry:true, loose:true});
         result = validate(parsed, m);
       }catch(e){
         lastErr = e; result = null;
@@ -2641,13 +2643,14 @@ async function analyze(){
       return;
     }
     const ru = parseRefUse(parsed, allowed, picked);
+    manual8.forEach(r => { if(!ru.some(u => u.id === r.id)) ru.push({id:r.id, ar:"انت اللي ربطت المرجع ده بنفسك.", en:"You linked this reference yourself."}); });
     result.linked_reference_ids = ru.length ? ru.map(u => u.id) : picked.map(r => r.id);
     applyResult(result); RUSE = ru; renderLinked(); anOk = true; try{ window.__applyExtras8 && window.__applyExtras8(parsed); }catch(e){}
   }catch(e){
     if(e instanceof ModelError) showError(e.m, e.tech);
     else showError(MSG.http, String(e && e.message || e));
   }finally{
-    analyzing = false; refreshAnalyze(); anDone();
+    window.__lean8 = false; analyzing = false; refreshAnalyze(); anDone();
   }
 }
 document.getElementById("analyze").addEventListener("click", analyze);
@@ -6969,12 +6972,13 @@ function renderSceneRefs(){
   if(box){
     box.addEventListener("click", e => {
       const b = e.target.closest(".sr-un"); if(!b) return;
-      LINKED = LINKED.filter(x => x !== b.dataset.id);
+      LINKED = LINKED.filter(x => x !== b.dataset.id); window.__man8 && window.__man8.delete(b.dataset.id);
       refsChanged(); renderSceneRefs(); autoDraft();
     });
     byId("sr-add").addEventListener("change", e => {
       const id = e.target.value; if(!id) return;
       if(LINKED.indexOf(id) < 0) LINKED = LINKED.concat([id]);
+      window.__man8 && window.__man8.add(id);
       e.target.value = "";
       refsChanged(); renderSceneRefs(); autoDraft();
     });
@@ -6985,6 +6989,7 @@ function renderSceneRefs(){
 try{ renderSceneRefs(); }catch(e){}
 })();
 
+window.__man8 = new Set();
 /* ===== test8: gear-aware single analysis, project from the start, scene refs with images, video coverage, library audit ===== */
 (function(){
 const EN8 = {
@@ -7112,9 +7117,9 @@ function parseLensX(d){
 function extraPrompt8(m){
   const kf = kitFraming();
   const L8 = [
-    "ADDITIONAL TOP-LEVEL FIELDS in the SAME JSON object, written after all the fields above. Keep every text value very short.",
-    '"alternatives": exactly 3 lighting alternatives for this same scene, each {"name":{"ar":"...","en":"..."},"idea":{...},"setup":{...},"change":{...}}. name at most 6 words, idea at most 20, setup at most 30, change at most 20. The three must differ in key light direction or quality.',
-    '"times": the same location at six times of day, exactly 6 items {"time":"dawn|morning|midday|golden|dusk|night","light":{"ar":"...","en":"..."} or null,"cct":number or null,"add":{...} or null,"control":{...} or null}, each text at most 20 words: light = how the natural light changes at that time, add = what to add to keep the look, control = what to control.',
+    "ADDITIONAL TOP-LEVEL FIELDS in the SAME JSON object, written after all the fields above. Keep every text value very short. These extras are optional: the main fields above must always be complete, valid JSON first.",
+    '"alternatives": exactly 3 lighting alternatives for this same scene, each {"name":{"ar":"...","en":"..."},"idea":{...},"setup":{...},"change":{...}}. name at most 5 words, idea at most 12, setup at most 18, change at most 12. The three must differ in key light direction or quality.',
+    '"times": the same location at six times of day, exactly 6 items {"time":"dawn|morning|midday|golden|dusk|night","light":{"ar":"...","en":"..."} or null,"cct":number or null,"add":{...} or null,"control":{...} or null}, each text at most 10 words: light = how the natural light changes at that time, add = what to add to keep the look, control = what to control.',
     '"lens_suggestions": 1 to 3 lenses that fit the planned shots, each {"lens":{"ar":"...","en":"..."} (focal length and type),"reason":{"ar":"...","en":"..."},"in_kit":true or false}. in_kit is true only when that lens is in the user kit given above. When the kit has no lens that suits a planned shot, suggest one with in_kit false. When no kit is given, suggest the lenses a good setup needs.',
     todFaceLine()
   ];
@@ -7122,7 +7127,7 @@ function extraPrompt8(m){
   if(m === "video") L8.push("VIDEO COVERAGE: lighting_plan.cameras must contain a second camera B (and C only if it adds a clearly different angle). Camera A is the main angle; B is a different size or angle on the same subject (for example a close-up from the side). Give each its own x, y, fov and a short role (for example close-up from the side) so the plan shows where every camera stands and what it covers; every camera looks toward the subject.");
   return L8.join("\n");
 }
-{ const _bp = buildPrompt; buildPrompt = function(desc, refs, m, cat){ return _bp(desc, refs, m, cat) + "\n" + extraPrompt8(m === "video" ? "video" : "photo"); }; }
+{ const _bp = buildPrompt; buildPrompt = function(desc, refs, m, cat){ return _bp(desc, refs, m, cat) + (window.__lean8 ? "" : "\n" + extraPrompt8(m === "video" ? "video" : "photo")); }; }
 window.__applyExtras8 = function(parsed){
   if(!parsed || typeof parsed !== "object") return;
   try{ if(Array.isArray(parsed.alternatives) && parsed.alternatives.length >= 3){ ALTS = validateAlts({alternatives:parsed.alternatives.slice(0, 3)}); renderAlts(); } }catch(e){}
