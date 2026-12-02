@@ -797,6 +797,18 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
 #tab-tools .tod-moved{margin-top:var(--s4)}
 #r-audit .la-row{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 #r-audit .la-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#r-audit small{color:var(--text-dim)}
+/* contrast fixes: dark cards must not inherit the paper ink colour */
+.lx,.gear-ctx,#alts .fx.alt,#r-audit{color:var(--text)}
+.lx b,.gear-ctx b,#alts .fx.alt h3{color:var(--text)}
+.lx .note,.gear-ctx .note,.sheet .lx .note,.sheet .gear-ctx .note{color:var(--text-dim)}
+.lx bdi.mono,.lx .mono{color:var(--text)}
+.gc-fov .badge,.gc-fov span{color:var(--text)}
+.card .sh,.stack .sh{color:var(--text);border-bottom-color:var(--line)}
+.card .btn.ghost,.stack .btn.ghost,#alts .btn.ghost{color:var(--text);border-color:var(--text-dim)}
+.card .btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.card .btn.ghost:disabled,.stack .btn.ghost:disabled{color:var(--text-dim);border-color:var(--line)}
+.card .facts .k,.stack .facts .k,#alts .facts .k{color:var(--text-dim)}
+.sl-why summary{color:#8a5200}
 
 </style>
 </head>
