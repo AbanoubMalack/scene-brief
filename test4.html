@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161a"><link rel="manifest" href="./manifest.webmanifest">
 <title>Scene Brief v13 — Reference-aware brief</title>
 <script>try{if(localStorage.getItem("scene-brief-lang")==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr";}}catch(e){}</script>
@@ -39,7 +39,7 @@ bdi.mono{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* header */
-.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .top-in,.tabs-in,.page{max-width:760px;margin-inline:auto}
 .top-in{padding:var(--s3) var(--s4);display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 .top h1{font:600 var(--t20)/1.2 var(--head)}
@@ -56,7 +56,7 @@ bdi.mono{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
 
 /* page */
-.page{padding:var(--s5) var(--s4) var(--s7)}
+.page{padding:var(--s5) max(var(--s4),env(safe-area-inset-right,0px)) max(var(--s7),calc(var(--s4) + env(safe-area-inset-bottom,0px))) max(var(--s4),env(safe-area-inset-left,0px))}
 .intro{margin-bottom:var(--s5)}
 .sub{margin:0 0 var(--s2);color:var(--text-dim);max-width:70ch}
 .notice{margin:0;color:var(--text-dim);font-size:var(--t14);max-width:70ch}
@@ -523,12 +523,16 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
 .cam-chips{flex-wrap:wrap;max-width:100%}
 .cam-opts{flex-wrap:wrap;max-width:100%}
 
+/* v13 mobile polish: touch targets and press feedback */
+@media(max-width:760px){.tab,.btn,.lang button,.seg button{min-height:44px}.cam-chip{min-height:40px;min-width:40px}}
+.btn:active:not(:disabled),.tab:active,.pk-item:active,.cam-chip:active,.chip:active{opacity:.82;transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.btn:active:not(:disabled),.tab:active,.pk-item:active,.cam-chip:active,.chip:active{transform:none}}
 /* Scene Studio v12: interactive spatial previsualization */
 .studio-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:16px;align-items:start}
 .studio-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .studio-controls .field{margin:0;min-width:0}.studio-controls .wide{grid-column:1/-1}
 .studio-canvas{background:#101318;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
-.studio-canvas svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.studio-canvas svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none}
 .studio-canvas .roomline{stroke:#9aa1ad;stroke-width:2;fill:#171b21}.studio-canvas .gridline{stroke:#343a44;stroke-width:1}.studio-canvas .windowline{stroke:#65b8e8;stroke-width:7;stroke-linecap:round}.studio-canvas .camline{stroke:#e8a33d;stroke-width:2;stroke-dasharray:5 4;fill:none}.studio-canvas .lightline{stroke:#e8a33d;stroke-width:2;fill:none}.studio-canvas .natural-line{stroke:#65b8e8;stroke-width:2;stroke-dasharray:6 5;fill:none}.studio-canvas .subject{fill:#f1eee6;stroke:#14161a;stroke-width:2}.studio-canvas .camera{fill:#e8a33d;stroke:#14161a;stroke-width:2;cursor:grab}.studio-canvas .fixture{fill:#e8a33d;stroke:#14161a;stroke-width:2;cursor:grab}.studio-canvas .dragging{cursor:grabbing}.studio-canvas text{font:12px var(--mono);fill:#f1eee6;paint-order:stroke;stroke:#101318;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 .studio-list{display:grid;gap:8px}.studio-light-row{display:grid;grid-template-columns:1fr 90px 90px auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:8px}.studio-light-row .field{margin:0}.studio-photo-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}.studio-photo-strip img{width:100%;height:90px;object-fit:cover;border-radius:7px;border:1px solid var(--line)}
 .studio-status{padding:10px;border-radius:8px;background:var(--surface-2);font-size:13px;color:var(--text-dim)}
@@ -2854,7 +2858,7 @@ function renderPicker(){
   const IR = REFS.filter(pickable);
   if(!IR.length){ box.innerHTML = `<p class="note">${esc(t("pickNone"))}</p>`; return; }
   box.innerHTML = `<div class="pk-list">` + IR.map(r =>
-    `<label class="pk-item"><input type="checkbox" value="${esc(r.id)}"${pickedIds.has(r.id) ? " checked" : ""}>${r.kind === "image" ? `<img src="${esc(r.url || "")}" alt="">` : `<span class="pk-ph" aria-hidden="true">\u25b6</span>`}<span>${esc(r.title)}</span></label>`).join("") + `</div>`;
+    `<label class="pk-item"><input type="checkbox" value="${esc(r.id)}"${pickedIds.has(r.id) ? " checked" : ""}>${r.kind === "image" ? `<img src="${esc(r.url || "")}" alt="" loading="lazy" decoding="async">` : `<span class="pk-ph" aria-hidden="true">\u25b6</span>`}<span>${esc(r.title)}</span></label>`).join("") + `</div>`;
 }
 byId("picker").addEventListener("click", e => { if(e.target && e.target.id === "pk-retry"){ REFS_READY = false; renderPicker(); loadRefs(); } });
 byId("picker").addEventListener("change", e => {
@@ -3597,7 +3601,7 @@ function renderShots(){
         <div class="sh-extra">
           <div class="field"><label>حالة اللقطة</label><select data-k="status"><option value="planned"${(s.status||"planned")==="planned"?" selected":""}>مخططة</option><option value="ready"${s.status==="ready"?" selected":""}>جاهزة</option><option value="shot"${s.status==="shot"?" selected":""}>اتصورت</option><option value="approved"${s.status==="approved"?" selected":""}>معتمدة</option></select></div>
           <div class="field"><label>الأولوية</label><select data-k="priority"><option value="normal"${(s.priority||"normal")==="normal"?" selected":""}>عادية</option><option value="high"${s.priority==="high"?" selected":""}>عالية</option><option value="must"${s.priority==="must"?" selected":""}>أساسية</option></select></div>
-          <div class="field"><label>المدة / التوقيت</label><input data-k="duration" maxlength="40" placeholder="مثال: 8 sec" value="${esc(s.duration||"")}"></div>
+          <div class="field"><label>المدة / التوقيت</label><input data-k="duration" aria-label="المدة / التوقيت" maxlength="40" placeholder="مثال: 8 sec" value="${esc(s.duration||"")}"></div>
           <div class="field"><label>الممثل / العنصر</label><input data-k="actor" maxlength="100" value="${esc(s.actor||"")}"></div>
           <div class="field wide"><label>ملاحظات الاستمرارية والتنفيذ</label><textarea data-k="continuity" maxlength="300" rows="2">${esc(s.continuity||"")}</textarea></div>
         </div>
@@ -5286,9 +5290,14 @@ async function mbThumbs(){
   const imgs = REFS.filter(r => r.kind === "image"), box = byId("mb-list"); if(!box) return;
   if(!imgs.length){ box.innerHTML = `<p class="note">${esc(T2("مفيش صور في المراجع لسه.", "No image references yet."))}</p>`; return; }
   box.innerHTML = imgs.map(r => `<label class="mb-item"><input type="checkbox" data-mb="${esc(r.id)}"${MB.sel.has(r.id) ? " checked" : ""}><span class="mb-th" data-th="${esc(r.id)}"></span><span class="mb-t">${esc(r.title || "")}</span></label>`).join("");
-  for(const r of imgs.slice(0, 40)){
+  const loadTh = async r => {
     try{ if(!MB.urls.has(r.id)){ const bl = await refBlob(r); MB.urls.set(r.id, URL.createObjectURL(bl)); } const th = box.querySelector(`[data-th="${CSS.escape(r.id)}"]`); if(th) th.style.backgroundImage = `url("${MB.urls.get(r.id)}")`; }catch(e){}
-  }
+  };
+  if(typeof IntersectionObserver === "function"){     // load a thumbnail only when its row scrolls into view
+    const byRid = new Map(imgs.map(r => [r.id, r]));
+    const io = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting){ io.unobserve(en.target); const r = byRid.get(en.target.dataset.th); if(r) loadTh(r); } }), {root:box, rootMargin:"120px"});
+    box.querySelectorAll("[data-th]").forEach(el => io.observe(el));
+  } else { for(const r of imgs.slice(0, 40)) await loadTh(r); }
 }
 async function mbBuild(){
   const ids = [...MB.sel].filter(id => REFS.some(r => r.id === id && r.kind === "image")).slice(0, 6), st = byId("mb-stat");
@@ -5663,7 +5672,7 @@ const ST = (() => {
     a.push(`<circle data-drag="subject" cx="${S.x}" cy="${S.y}" r="12" class="subject"/><text x="${S.x+15}" y="${S.y+4}">S · Subject</text>`);
     a.push(`<circle data-drag="camera" cx="${C.x}" cy="${C.y}" r="12" class="camera"/><text x="${C.x+15}" y="${C.y+4}">C · Camera</text>`);
     a.push(`<text x="320" y="424" text-anchor="middle">${fmt(data.w)} m × ${fmt(data.d)} m · Top view · schematic</text>`);
-    svg.innerHTML=a.join("");
+    svg.innerHTML=a.join("").replace(/<circle (data-drag="[^"]*"(?: data-id="[^"]*")?) cx="([^"]*)" cy="([^"]*)" r="12"/g,(m,dd,x,y)=>`<circle ${dd} cx="${x}" cy="${y}" r="22" fill="transparent" stroke="none" pointer-events="all" style="touch-action:none"/>`+m);
     const d=dist(),horizontalFov=fov(),vfov=2*Math.atan((data.sensor*.5625)/(2*data.focal))*180/Math.PI;
     const frameW=2*d*Math.tan(horizontalFov*Math.PI/360);
     $("st-kpis").innerHTML=`<div class="studio-kpi"><b>${fmt(horizontalFov)}°</b><span>Horizontal FOV</span></div><div class="studio-kpi"><b>${fmt(vfov)}°</b><span>Vertical FOV (16:9)</span></div><div class="studio-kpi"><b>${fmt(frameW)} m</b><span>عرض الكادر التقريبي عند العنصر</span></div>`;
@@ -5686,7 +5695,8 @@ const ST = (() => {
     $("st-lights").addEventListener("click",e=>{const b=e.target.closest("[data-remove-light]");if(b){data.lights=data.lights.filter(l=>l.id!==b.dataset.removeLight);render();save();}});
     $("st-add-light").onclick=()=>{if(data.lights.length>=8){alert("الحد الأقصى 8 مصادر في المخطط.");return;}data.lights.push({id:"L"+(Date.now()%100000),name:"New light",role:"Key",x:data.w/2,y:data.d/2,height:2,power:50,cct:5600});render();save();};
     $("st-reset").onclick=()=>{if(confirm("إعادة ضبط مواقع العناصر والإضاءة؟")){data.cam={x:1,y:.7,height:1.5};data.camEnd={x:2.2,y:.7};data.subject={x:data.w*.58,y:data.d*.62,height:1};data.lights=[{id:"L1",name:"Key light",role:"Key",x:1.2,y:data.d*.72,height:2.2,power:100,cct:5600},{id:"L2",name:"Fill light",role:"Fill",x:data.w-.8,y:data.d*.52,height:2,power:35,cct:5600},{id:"L3",name:"Back light",role:"Back",x:data.w*.58,y:data.d-.4,height:2.3,power:65,cct:5600}];render();save();}};
-    $("st-svg").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-drag]");if(!el)return;drag={type:el.dataset.drag,id:el.dataset.id||null};el.setPointerCapture?.(e.pointerId);});
+    $("st-svg").addEventListener("touchstart",e=>{if(e.target.closest&&e.target.closest("[data-drag]"))e.preventDefault();},{passive:false});
+    $("st-svg").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-drag]");if(!el)return;drag={type:el.dataset.drag,id:el.dataset.id||null};$("st-svg").setPointerCapture?.(e.pointerId);});
     $("st-svg").addEventListener("pointermove",e=>{if(!drag)return;const p=coords(e);if(drag.type==="camera")data.cam.x=p.x,data.cam.y=p.y;else if(drag.type==="subject")data.subject.x=p.x,data.subject.y=p.y;else{const l=data.lights.find(x=>x.id===drag.id);if(l)l.x=p.x,l.y=p.y;}draw();});
     ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("st-svg").addEventListener(ev,()=>{if(drag){drag=null;renderLights();save();}}));
     $("st-photos").addEventListener("change",e=>{photos=Array.from(e.target.files||[]).filter(f=>f.type.startsWith("image/")).slice(0,6);$("st-photo-strip").innerHTML="";photos.forEach(f=>{const im=document.createElement("img");im.alt=f.name;im.src=URL.createObjectURL(f);$("st-photo-strip").appendChild(im);});$("st-scout-result").hidden=true;});
