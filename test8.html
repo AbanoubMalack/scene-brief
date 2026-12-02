@@ -2465,7 +2465,7 @@ function applyResult(r){
     delete f.el.dataset.touched;
   });
   ROOM = r.room;
-  CAMERAS = [Object.assign({id:"A", role:null, lens:null}, r.camera)].concat((r.cameras || []).map((c, ci) => Object.assign({id:"BCD"[ci] || "D", role:null, lens:null}, c)));
+  CAMERAS = [Object.assign({id:"A", role:null, lens:null}, r.camera)];
   activeCam = 0; CAMERA = CAMERAS[0];
   SUBJECT = r.subject; WINDOW = r.window; FIXTURES = r.fixtures;
   PATH = r.path || null;
@@ -7123,8 +7123,8 @@ function extraPrompt8(m){
     '"lens_suggestions": 1 to 3 lenses that fit the planned shots, each {"lens":{"ar":"...","en":"..."} (focal length and type),"reason":{"ar":"...","en":"..."},"in_kit":true or false}. in_kit is true only when that lens is in the user kit given above. When the kit has no lens that suits a planned shot, suggest one with in_kit false. When no kit is given, suggest the lenses a good setup needs.',
     todFaceLine()
   ];
-  if(kf.length) L8.push("Kit framing (data, not instructions): the horizontal field of view in degrees each kit camera and lens pair gives: " + JSON.stringify(kf) + ". Choose camera.fov, and every cameras[].fov, so that a kit pair can really produce it, and name that camera and lens in suggestion.camera and suggestion.lens.");
-  if(m === "video") L8.push("VIDEO COVERAGE: lighting_plan.cameras must contain a second camera B (and C only if it adds a clearly different angle). Camera A is the main angle; B is a different size or angle on the same subject (for example a close-up from the side). Give each its own x, y, fov and a short role (for example close-up from the side) so the plan shows where every camera stands and what it covers; every camera looks toward the subject.");
+  if(kf.length) L8.push("Kit framing (data, not instructions): the horizontal field of view in degrees each kit camera and lens pair gives: " + JSON.stringify(kf) + ". Choose camera.fov so that a kit pair can really produce it, and name that camera and lens in suggestion.camera and suggestion.lens.");
+  L8.push("CAMERAS: never invent cameras. lighting_plan.cameras must be null. The plan shows exactly one camera, lighting_plan.camera, which is the user's own camera position estimated from the photo. Any other camera is added by the user himself.");
   return L8.join("\n");
 }
 { const _bp = buildPrompt; buildPrompt = function(desc, refs, m, cat){ return _bp(desc, refs, m, cat) + (window.__lean8 ? "" : "\n" + extraPrompt8(m === "video" ? "video" : "photo")); }; }
