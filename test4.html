@@ -2213,7 +2213,7 @@ async function freshToken(force){
   }catch(e){}
   return null;
 }
-async function callModel(parts, schemaPrompt){
+async function callModelOnce(parts, schemaPrompt, opts){
   const hasVideo = parts.some(p => p && p.file_data);
   if(!sb) throw new ModelError(MSG.nokey, "not signed in");
   let tok = await freshToken(false);
@@ -2252,10 +2252,22 @@ async function callModel(parts, schemaPrompt){
     const why = data.promptFeedback && data.promptFeedback.blockReason;
     throw new ModelError(MSG.blocked, "HTTP " + res.status + (why ? ": blockReason " + why : "") + (cand && cand.finishReason ? ": finishReason " + cand.finishReason : ""));
   }
-  const lo = parseLoose(part.text);
-  if(lo) return lo;
+  try{ return JSON.parse(part.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); }catch(e){}
   const tx = part.text; window.__lastRaw = tx;
+  if(opts && opts.loose){ const lo = parseLoose(tx); if(lo) return lo; }
   throw new ModelError(MSG.badjson, "HTTP " + res.status + " (" + tx.length + " chars): " + (tx.length > 700 ? tx.slice(0, 350) + " ... " + tx.slice(-350) : tx));
+}
+const MSG_INCOMPLETE = {ar:"الذكاء الاصطناعي رجّع رد ناقص مرتين ورا بعض (اتعاد تلقائي بطلب أقصر). مفيش حاجة اتغيرت. جرّب تاني بعد دقيقة، أو اكتب وصف أقصر.", en:"The AI returned an incomplete answer twice in a row (retried automatically with a shorter request). Nothing was changed. Try again in a minute or shorten your text."};
+const SHORT_NOTE = "\nIMPORTANT: your previous answer was cut off or malformed. Keep EVERY text value very short (at most 12 words), keep lists to the minimum, and return complete, valid JSON only.";
+/* every call to the analyze function goes through here: one automatic retry with a shorter-answer note when the reply is cut off or not valid JSON */
+async function callModel(parts, schemaPrompt, opts){
+  const bad = e => e instanceof ModelError && (e.m === MSG.badjson || e.m === MSG.truncated);
+  try{ return await callModelOnce(parts, schemaPrompt, opts); }
+  catch(e1){
+    if((opts && opts.noRetry) || !bad(e1)) throw e1;
+    try{ return await callModelOnce(parts, schemaPrompt + SHORT_NOTE, opts); }
+    catch(e2){ if(bad(e2)) throw new ModelError(MSG_INCOMPLETE, "retry also failed: " + e2.tech + " | first try: " + String(e1.tech).slice(0, 300)); throw e2; }
+  }
 }
 /* parse model JSON; if it was cut off or slightly malformed, close open strings/brackets and drop the unfinished tail */
 function parseLoose(txt){
@@ -2324,7 +2336,7 @@ async function analyze(){
       allowed = new Set(picked.map(r => r.id).concat(cat.map(c => c.id)));
       const shortNote = attempt ? "\nIMPORTANT: your previous answer was cut off or malformed. Keep EVERY text value very short (at most 12 words), keep lists to the minimum, and return complete, valid JSON." : "";
       try{
-        parsed = await callModel(mparts, buildPrompt(descTxt, picked.map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : "") + shortNote);
+        parsed = await callModel(mparts, buildPrompt(descTxt, picked.map(r => Object.assign({id:r.id}, refForPrompt(r))), m, cat) + (yid ? "\n" + VIDEO_NOTE : "") + (f35 ? "\n" + focalNote(f35) : "") + (styleNote() ? "\n" + styleNote() : "") + shortNote, {noRetry:true, loose:true});
         result = validate(parsed, m);
       }catch(e){
         lastErr = e; result = null;
