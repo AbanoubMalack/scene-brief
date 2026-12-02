@@ -661,7 +661,7 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
 .rm-bg{position:absolute;inset:0;background:rgba(6,7,9,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rm-box{position:relative;width:100%;max-height:94dvh;max-height:94vh;overflow:auto;overscroll-behavior:contain;background:#171a1f;border:1px solid #2f343d;border-radius:20px 20px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.6);transform:translateY(24px);transition:transform .3s cubic-bezier(.2,.7,.2,1);outline:0;padding-bottom:env(safe-area-inset-bottom,0)}
 .rm.in .rm-box{transform:none}
-.rm-x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0}
+.rm-x{position:absolute;top:10px;inset-inline-start:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0}
 .rm-media{position:relative;background:#050607}
 .rm-fr{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;max-height:56vh;overflow:hidden}
 .rm-img{width:100%;height:100%;object-fit:contain;display:block}
@@ -6246,16 +6246,16 @@ function readLightText(txt, look){
 }
 function readoutHTML(o){
   if(!o || !o.any) return "";
-  const side = o.side || "front", hy = o.height === "high" ? 16 : o.height === "low" ? 80 : 48;
-  const pos = {left:[14, hy], right:[106, hy], front:[60, 90], back:[60, 8], top:[60, 8]}[side];
+  const side = o.side || "none", hy = o.height === "high" ? 16 : o.height === "low" ? 80 : 48;
+  const pos = {left:[14, hy], right:[106, hy], front:[60, 90], back:[60, 8], top:[60, 8], none:[60, 48]}[side];
   const lit = {
     left:'<path d="M60 26A22 22 0 0 0 60 70Z"/>', right:'<path d="M60 26A22 22 0 0 1 60 70Z"/>',
-    top:'<path d="M38 48A22 22 0 0 1 82 48Z"/>', front:'<circle cx="60" cy="48" r="22"/>', back:'<circle cx="60" cy="48" r="22" fill="none" stroke="#e8a33d" stroke-width="3"/>'
+    top:'<path d="M38 48A22 22 0 0 1 82 48Z"/>', none:'<circle cx="60" cy="48" r="22" opacity=".45"/>', front:'<circle cx="60" cy="48" r="22"/>', back:'<circle cx="60" cy="48" r="22" fill="none" stroke="#e8a33d" stroke-width="3"/>'
   }[side];
   const blur = o.soft === "hard" ? .4 : o.soft === "soft" ? 4.5 : 2;
   const dx = 60 - pos[0], dy = 48 - pos[1], len = Math.sqrt(dx*dx + dy*dy) || 1;
   const ax = pos[0] + dx / len * 13, ay = pos[1] + dy / len * 13, bx = 60 - dx / len * 29, by = 48 - dy / len * 29;
-  const sideTxt = {left:T2("الشمال", "LEFT"), right:T2("اليمين", "RIGHT"), front:T2("قدام", "FRONT"), back:T2("ورا (ريم)", "BACK (RIM)"), top:T2("من فوق", "TOP")}[side];
+  const sideTxt = {none:"", left:T2("الشمال", "LEFT"), right:T2("اليمين", "RIGHT"), front:T2("قدام", "FRONT"), back:T2("ورا (ريم)", "BACK (RIM)"), top:T2("من فوق", "TOP")}[side];
   const hTxt = {high:T2("عالي", "HIGH"), low:T2("واطي", "LOW"), level:T2("مستوى الوش", "LEVEL")}[o.height] || "";
   const row = (k, v) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
   return `<div class="lr" role="group" aria-label="${esc(T2("قراءة الإضاءة", "Light readout"))}">
@@ -6265,11 +6265,11 @@ function readoutHTML(o){
       <circle cx="60" cy="48" r="22" fill="#262b33"/>
       <g fill="#f4d9a0" filter="url(#lrb${Math.round(blur * 10)})" opacity=".95">${lit}</g>
       <circle cx="60" cy="48" r="22" fill="none" stroke="#3a404a"/>
-      <circle cx="${pos[0]}" cy="${pos[1]}" r="6" fill="#e8a33d"/><circle cx="${pos[0]}" cy="${pos[1]}" r="9.5" fill="none" stroke="#e8a33d" stroke-opacity=".4"/>
-      <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#e8a33d" stroke-width="1.6" stroke-dasharray="3 3"/>
+      ${o.side ? `<circle cx="${pos[0]}" cy="${pos[1]}" r="6" fill="#e8a33d"/><circle cx="${pos[0]}" cy="${pos[1]}" r="9.5" fill="none" stroke="#e8a33d" stroke-opacity=".4"/>
+      <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#e8a33d" stroke-width="1.6" stroke-dasharray="3 3"/>` : ""}
     </svg>
     <dl class="lr-d">
-      ${row(T2("اتجاه الكي", "KEY"), `<bdi class="mono">${esc(sideTxt)}${hTxt ? " · " + esc(hTxt) : ""}</bdi>`)}
+      ${o.side ? row(T2("اتجاه الكي", "KEY"), `<bdi class="mono">${esc(sideTxt)}${hTxt ? " · " + esc(hTxt) : ""}</bdi>`) : ""}
       ${o.ratio ? row(T2("النسبة", "RATIO"), `<bdi class="mono" dir="ltr">≈ ${o.ratio}:1</bdi>`) : ""}
       ${o.soft ? row(T2("الحافة", "EDGE"), `<bdi class="mono">${esc(o.soft === "soft" ? T2("ناعمة", "SOFT") : T2("حادة", "HARD"))}</bdi>`) : ""}
       ${o.cct ? row(T2("اللون", "COLOUR"), `<bdi class="mono" dir="ltr">${o.cct}K</bdi>`) : ""}
