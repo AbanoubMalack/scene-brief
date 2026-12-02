@@ -2252,21 +2252,31 @@ async function callModelOnce(parts, schemaPrompt, opts){
     const why = data.promptFeedback && data.promptFeedback.blockReason;
     throw new ModelError(MSG.blocked, "HTTP " + res.status + (why ? ": blockReason " + why : "") + (cand && cand.finishReason ? ": finishReason " + cand.finishReason : ""));
   }
-  try{ return JSON.parse(part.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); }catch(e){}
+  const clean = part.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  try{ return JSON.parse(clean); }catch(e){}
+  try{ return JSON.parse(fixCtl(clean)); }catch(e){}
   const tx = part.text; window.__lastRaw = tx;
   if(opts && opts.loose){ const lo = parseLoose(tx); if(lo) return lo; }
   throw new ModelError(MSG.badjson, "HTTP " + res.status + " (" + tx.length + " chars): " + (tx.length > 700 ? tx.slice(0, 350) + " ... " + tx.slice(-350) : tx));
 }
+/* raw line breaks / tabs inside JSON strings are invalid: escape them */
+function fixCtl(x){ let o = "", inS = false, esc = false; for(const ch of x){ if(inS){ if(esc){ esc = false; o += ch; continue; } if(ch === "\\"){ esc = true; o += ch; continue; } if(ch === '"'){ inS = false; o += ch; continue; } if(ch === "\n"){ o += "\\n"; continue; } if(ch === "\r"){ continue; } if(ch === "\t"){ o += "\\t"; continue; } o += ch; } else { if(ch === '"') inS = true; o += ch; } } return o; }
 const MSG_INCOMPLETE = {ar:"الذكاء الاصطناعي رجّع رد ناقص مرتين ورا بعض (اتعاد تلقائي بطلب أقصر). مفيش حاجة اتغيرت. جرّب تاني بعد دقيقة، أو اكتب وصف أقصر.", en:"The AI returned an incomplete answer twice in a row (retried automatically with a shorter request). Nothing was changed. Try again in a minute or shorten your text."};
 const SHORT_NOTE = "\nIMPORTANT: your previous answer was cut off or malformed. Keep EVERY text value very short (at most 12 words), keep lists to the minimum, and return complete, valid JSON only.";
 /* every call to the analyze function goes through here: one automatic retry with a shorter-answer note when the reply is cut off or not valid JSON */
 async function callModel(parts, schemaPrompt, opts){
-  const bad = e => e instanceof ModelError && (e.m === MSG.badjson || e.m === MSG.truncated);
-  try{ return await callModelOnce(parts, schemaPrompt, opts); }
+  const bad = e => (e instanceof ModelError && (e.m === MSG.badjson || e.m === MSG.truncated)) || e instanceof ShapeError;
+  const once = async (p, firstTry) => {
+    const o = opts && opts.check ? Object.assign({}, opts, {loose:true}) : opts;
+    const r = await callModelOnce(parts, p, o);
+    if(opts && opts.check) opts.check(r);          // completeness: a ShapeError here counts as a failed try, never shown as a partial result
+    return r;
+  };
+  try{ return await once(schemaPrompt, true); }
   catch(e1){
     if((opts && opts.noRetry) || !bad(e1)) throw e1;
-    try{ return await callModelOnce(parts, schemaPrompt + SHORT_NOTE, opts); }
-    catch(e2){ if(bad(e2)) throw new ModelError(MSG_INCOMPLETE, "retry also failed: " + e2.tech + " | first try: " + String(e1.tech).slice(0, 300)); throw e2; }
+    try{ return await once(schemaPrompt + SHORT_NOTE, false); }
+    catch(e2){ if(bad(e2)) throw new ModelError(MSG_INCOMPLETE, "retry also failed: " + (e2.tech || e2.message) + " | first try: " + String(e1.tech || e1.message).slice(0, 300)); throw e2; }
   }
 }
 /* parse model JSON; if it was cut off or slightly malformed, close open strings/brackets and drop the unfinished tail */
@@ -2539,7 +2549,7 @@ function buildRefPrompt(ctx){
   ].join("\n");
 }
 async function analyseBlob(blob, ctx){
-  const parsed = await callModel([await imgPart(blob)], buildRefPrompt(ctx));
+  const parsed = await callModel([await imgPart(blob)], buildRefPrompt(ctx), {check:validateRef});
   return validateRef(parsed);
 }
 async function analyseVideo(id, ctx, clip){
@@ -3648,7 +3658,7 @@ async function genShots(){
     /* one press = one model call; a second call happens only when the first answer could not be used at all (bad JSON or a shape the reader cannot accept), and only once */
     let res = null, err = null;
     for(let attempt = 0; attempt < 2; attempt++){
-      try{ res = validateShots(await callModel([], buildShotsPrompt())); err = null; break; }
+      try{ res = validateShots(await callModel([], buildShotsPrompt(), {check:validateShots})); err = null; break; }
       catch(e){ err = e; const retryable = (e instanceof ModelError && e.m === MSG.badjson) || e instanceof ShapeError; if(!retryable) break; }
     }
     if(err){ pShots.fail(err, tail, k); return; }
@@ -3782,7 +3792,7 @@ async function runTod(){
   todBusy = true; refreshNew();
   try{
     const parts = chosenFile ? [await imgPart(chosenFile)] : [];
-    const parsed = await callModel(parts, buildTodPrompt());
+    const parsed = await callModel(parts, buildTodPrompt(), {check:validateTimes});
     let res;
     try{ res = validateTimes(parsed); }catch(e){ pTod.fail(e, MSG.todunchanged, k); return; }
     TOD = {src:"ai", items:res};
@@ -3928,7 +3938,7 @@ async function runRc(){
   rcBusy = true; refreshNew();
   try{
     const parts = (byId("rc-photo").checked && chosenFile) ? [await imgPart(chosenFile)] : [];
-    const parsed = await callModel(parts, buildRcPrompt(idea, loc, rr.list));
+    const parsed = await callModel(parts, buildRcPrompt(idea, loc, rr.list), {check:d => validateRc(d, rr.list.map(r => r.id))});
     let res;
     try{ res = validateRc(parsed, rr.list.map(r => r.id)); }catch(e){ pRc.fail(e, tail, null); return; }
     RC = res; rcSig = rcSigNow(); renderRc();
@@ -4816,7 +4826,7 @@ async function runAlts(){
   if(!FIXTURES.length){ pAlt.warn(t("altNeedPlan")); return; }
   altBusy = true; renderAlts();
   try{
-    const parsed = await callModel([], buildAltPrompt());
+    const parsed = await callModel([], buildAltPrompt(), {check:validateAlts});
     let res; try{ res = validateAlts(parsed); }catch(e){ pAlt.fail(e, null, null); return; }
     ALTS = res;
   }catch(e){ pAlt.fail(e, null, null); }
