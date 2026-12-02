@@ -2336,6 +2336,14 @@ const bi = (v, p) => {
 const asObj = (v, p) => v && typeof v === "object" && !Array.isArray(v) ? v : fail(p + " is missing or not an object");
 /* optional add-on fields never fail the whole analysis: a malformed one is dropped */
 const biOpt = v => { try{ return bi(v, "optional"); }catch(e){ return null; } };
+/* soft enum values: match by code, by English or Arabic label or by prefix; otherwise null (never an error) */
+function soft8(f, v){
+  if(v == null) return null;
+  const s = String(v).trim().toLowerCase(); if(!s) return null;
+  let o = f.options.find(o => String(o.v).toLowerCase() === s) || f.options.find(o => (o.en && o.en.toLowerCase() === s) || (o.ar && o.ar.trim() === String(v).trim()));
+  if(!o){ const s2 = s.replace(/[\s_\-]+/g, ""); o = f.options.find(o => String(o.v).toLowerCase().replace(/[\s_\-]+/g, "") === s2) || f.options.find(o => s2.length >= 4 && (String(o.v).toLowerCase().indexOf(s2) === 0 || s2.indexOf(String(o.v).toLowerCase()) === 0)); }
+  return o ? o.v : null;
+}
 function validate(d, m){
   m = m === "video" ? "video" : "photo";
   d = asObj(d, "root");
@@ -2345,10 +2353,10 @@ function validate(d, m){
     const v = b[f.id];
     if(f.video && m !== "video"){ brief[f.id] = null; return; }          // a photo has no movement, coverage or continuity
     if(v == null || v === "") brief[f.id] = null;
-    else if(f.type === "select") brief[f.id] = f.options.some(o => o.v === v) ? v : fail("brief." + f.id + " has an unexpected value");
+    else if(f.type === "select") brief[f.id] = soft8(f, v);
     else if(f.type === "multi"){
-      if(!Array.isArray(v) || v.some(x => !f.options.some(o => o.v === x))) fail("brief." + f.id + " must be a list of " + f.options.map(o => o.v).join(", "));
-      const u = f.options.map(o => o.v).filter(x => v.indexOf(x) >= 0);
+      const vv = (Array.isArray(v) ? v : [v]).map(x => soft8(f, x)).filter(Boolean);
+      const u = f.options.map(o => o.v).filter(x => vv.indexOf(x) >= 0);
       brief[f.id] = u.length ? u : null;
     }
     else brief[f.id] = bi(v, "brief." + f.id);
@@ -2368,7 +2376,7 @@ function validate(d, m){
   const fixtures = p.fixtures.slice(0, 12).map((f, i) => {
     const q = "fixtures[" + i + "]";
     f = asObj(f, q);
-    if(!Object.prototype.hasOwnProperty.call(ROLES, f.role)) fail(q + ".role must be key, fill, back or practical");
+    { let r8 = String(f.role == null ? "" : f.role).toLowerCase().trim(); if(!Object.prototype.hasOwnProperty.call(ROLES, r8)) r8 = /back|rim|hair|kicker/.test(r8) ? "back" : /fill|bounce|ambient/.test(r8) ? "fill" : /practical|lamp|bulb|candle|lantern/.test(r8) ? "practical" : /key|main|sun|window/.test(r8) ? "key" : "fill"; f.role = r8; }
     const a = f.aim == null ? null : asObj(f.aim, q + ".aim");
     return Object.assign({}, ROLES[f.role], {
       name:bi(f.name, q + ".name") || {ar:"غير محدد", en:"unknown"},
@@ -2382,7 +2390,7 @@ function validate(d, m){
   let win = null;
   if(p.window != null){
     const k = asObj(p.window, "lighting_plan.window");
-    win = {wall:["left","right","back"].indexOf(k.wall) >= 0 ? k.wall : fail("window.wall must be left, right or back"), from:nreq(k.from, "window.from"), to:nreq(k.to, "window.to")};
+    const wl8 = String(k.wall == null ? "" : k.wall).toLowerCase().trim(); win = ["left","right","back"].indexOf(wl8) >= 0 ? {wall:wl8, from:nreq(k.from, "window.from"), to:nreq(k.to, "window.to")} : null;
   }
   let path = null;
   if(m === "video"){
