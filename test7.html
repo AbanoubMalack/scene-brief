@@ -1227,10 +1227,10 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
             <div class="field"><label for="st-time">وقت التصوير</label><input id="st-time" type="time" value="15:00"></div>
             <div class="field"><label for="st-window">الشباك على أي حائط؟</label><select id="st-window"><option value="north">الشمالي</option><option value="east">الشرقي</option><option value="south">الجنوبي</option><option value="west">الغربي</option><option value="none">لا يوجد / غير معروف</option></select></div>
             <div class="field"><label for="st-window-pos">مكان الشباك على الحائط (%)</label><input id="st-window-pos" type="number" min="5" max="95" value="50"></div>
-            <div class="field"><label for="st-sensor">مقاس المستشعر</label><select id="st-sensor"><option value="36">Full Frame (36mm)</option><option value="23.5">APS-C (23.5mm)</option><option value="17.3">Micro Four Thirds (17.3mm)</option><option value="24.9">Super 35 (24.9mm)</option></select></div>
+            <div class="field"><label for="st-sensor">مقاس المستشعر</label><select id="st-sensor"><option value="36">فول فريم (Full Frame · 36mm)</option><option value="23.5">كروب فريم (APS-C · 23.5mm)</option><option value="17.3">مايكرو فور ثيردز (Micro 4/3 · 17.3mm)</option><option value="24.9">سوبر ٣٥ (Super 35 · 24.9mm)</option></select></div>
             <div class="field"><label for="st-focal">البعد البؤري (mm)</label><input id="st-focal" type="number" min="8" max="400" value="35"></div>
             <div class="field"><label for="st-aperture">فتحة العدسة</label><input id="st-aperture" type="number" min="0.7" max="32" step="0.1" value="2.8"></div>
-            <div class="field"><label for="st-move">حركة الكاميرا</label><select id="st-move"><option value="static">ثابتة</option><option value="dolly">Dolly</option><option value="truck">Truck</option><option value="orbit">Orbit</option><option value="handheld">Handheld</option><option value="tilt">Tilt / Pan</option></select></div>
+            <div class="field"><label for="st-move">حركة الكاميرا</label><select id="st-move"><option value="static">ثابتة</option><option value="dolly">دولي (Dolly)</option><option value="truck">تراك (Truck)</option><option value="orbit">أوربيت (Orbit)</option><option value="handheld">على الكتف (Handheld)</option><option value="tilt">إمالة / تحريك (Tilt / Pan)</option></select></div>
             <div class="field"><label for="st-camera-h">ارتفاع الكاميرا (متر)</label><input id="st-camera-h" type="number" min="0.1" max="8" step="0.1" value="1.5"></div>
             <div class="field"><label for="st-end-x">نهاية مسار الكاميرا X (م)</label><input id="st-end-x" type="number" min="0" max="40" step="0.1" value="2.2"></div>
             <div class="field"><label for="st-end-y">نهاية مسار الكاميرا Y (م)</label><input id="st-end-y" type="number" min="0" max="40" step="0.1" value="0.7"></div>
@@ -5237,6 +5237,7 @@ function captureScene(){
 }
 function restoreScene(x){
   if(!x||typeof x!=="object")return;
+  x = sbClone(x);   /* deep-clone: a restore must never reference the stored snapshot live */
   mode=x.mode==="video"?"video":"photo";
   FIELDS.forEach(f=>{if(f.el&&x.fields&&Object.prototype.hasOwnProperty.call(x.fields,f.id)){f.el.value=x.fields[f.id];f.el.dataset.touched="1";}});
   if(byId("desc")&&typeof x.description==="string")byId("desc").value=x.description;
@@ -5388,8 +5389,8 @@ async function psPush(){
     const data = {v:1, projects:SB_PROJECTS, deleted:PS_DEL};
     const r = await sb.from("projects_sync").upsert({user_id:uid(), data, updated_at:new Date().toISOString()});
     if(r.error && !psNoTable(r.error)) psDirty = true;
-    psStat(!r.error ? T2("اتحفظ على حسابك ✓", "Saved to your account ✓") : psNoTable(r.error) ? T2("جدول المزامنة لسه متعملش (شغّل ملف الـ SQL). المشاريع محفوظة على الجهاز بس.", "Sync table missing (run the SQL file). Projects are saved on this device only.") : T2("المزامنة فشلت دلوقتي. المشاريع محفوظة على الجهاز.", "Sync failed. Projects are saved on this device."));
-  }catch(e){ psStat(T2("المزامنة فشلت دلوقتي. المشاريع محفوظة على الجهاز.", "Sync failed. Projects are saved on this device.")); psDirty = true; }
+    if(!r.error) psStat("اتحفظ على حسابك ✓", "Saved to your account ✓"); else if(psNoTable(r.error)) psStat("جدول المزامنة لسه متعملش (شغّل ملف الـ SQL). المشاريع محفوظة على الجهاز بس.", "Sync table missing (run the SQL file). Projects are saved on this device only."); else psStat("المزامنة فشلت دلوقتي. المشاريع محفوظة على الجهاز.", "Sync failed. Projects are saved on this device.");
+  }catch(e){ psStat("المزامنة فشلت دلوقتي. المشاريع محفوظة على الجهاز.", "Sync failed. Projects are saved on this device."); psDirty = true; }
   psBusy = false;
   if(psDirty){ clearTimeout(psTimer); psTimer = setTimeout(psPush, Math.min(30000, 1500 * Math.pow(2, psRetry++))); }
   else psRetry = 0;
@@ -5398,7 +5399,7 @@ async function psPull(){
   if(!sb || !session) return;
   try{
     const r = await sb.from("projects_sync").select("data").maybeSingle();
-    if(r.error){ psStat(psNoTable(r.error) ? T2("جدول المزامنة لسه متعملش (شغّل ملف الـ SQL). المشاريع محفوظة على الجهاز بس.", "Sync table missing (run the SQL file). Projects are saved on this device only.") : T2("المزامنة مش متاحة دلوقتي.", "Sync unavailable right now.")); return; }
+    if(r.error){ if(psNoTable(r.error)) psStat("جدول المزامنة لسه متعملش (شغّل ملف الـ SQL). المشاريع محفوظة على الجهاز بس.", "Sync table missing (run the SQL file). Projects are saved on this device only."); else psStat("المزامنة مش متاحة دلوقتي.", "Sync unavailable right now."); return; }
     const d = r.data && r.data.data;
     if(d && Array.isArray(d.projects)){
       const tomb = new Map(); PS_DEL.concat(Array.isArray(d.deleted) ? d.deleted.filter(x => x && typeof x.id === "string") : []).forEach(x => { const o = tomb.get(x.id); if(!o || x.ts > o) tomb.set(x.id, x.ts); });
@@ -5415,10 +5416,10 @@ async function psPull(){
       renderProjects();
       const remoteSafe = d.projects.filter(p => p && typeof p.id === "string" && Array.isArray(p.scenes));
       const same = JSON.stringify(merged.map(p => p.id + p.updatedAt)) === JSON.stringify(remoteSafe.map(p => p.id + p.updatedAt));
-      if(same){ psStat(T2("متزامن مع حسابك ✓", "In sync with your account ✓")); return; }
+      if(same){ psStat("متزامن مع حسابك ✓", "In sync with your account ✓"); return; }
     }
-    if(SB_PROJECTS.length || PS_DEL.length) psPush(); else psStat(T2("متزامن مع حسابك ✓", "In sync with your account ✓"));
-  }catch(e){ psStat(T2("المزامنة مش متاحة دلوقتي.", "Sync unavailable right now.")); }
+    if(SB_PROJECTS.length || PS_DEL.length) psPush(); else psStat("متزامن مع حسابك ✓", "In sync with your account ✓");
+  }catch(e){ psStat("المزامنة مش متاحة دلوقتي.", "Sync unavailable right now."); }
 }
 { const _os4 = onSession; onSession = function(s){ _os4(s); if(s) psPull(); }; }
 (function(){ const c = byId("pr-active-note"); if(c){ const s = xel("div", "stat"); s.id = "ps-sync"; s.setAttribute("role", "status"); s.setAttribute("aria-live", "polite"); c.parentNode.appendChild(s); } })();
@@ -5904,7 +5905,7 @@ const ST = (() => {
     svg.innerHTML=a.join("").replace(/<circle (data-drag="[^"]*"(?: data-id="[^"]*")?) cx="([^"]*)" cy="([^"]*)" r="12"/g,(m,dd,x,y)=>`<circle ${dd} cx="${x}" cy="${y}" r="22" fill="transparent" stroke="none" pointer-events="all" style="touch-action:none"/>`+m);
     const d=dist(),horizontalFov=fov(),vfov=2*Math.atan((data.sensor*.5625)/(2*data.focal))*180/Math.PI;
     const frameW=2*d*Math.tan(horizontalFov*Math.PI/360);
-    $("st-kpis").innerHTML=`<div class="studio-kpi"><b>${fmt(horizontalFov)}°</b><span>Horizontal FOV</span></div><div class="studio-kpi"><b>${fmt(vfov)}°</b><span>Vertical FOV (16:9)</span></div><div class="studio-kpi"><b>${fmt(frameW)} m</b><span>عرض الكادر التقريبي عند العنصر</span></div>`;
+    $("st-kpis").innerHTML=`<div class="studio-kpi"><b>${fmt(horizontalFov)}°</b><span>${T2("مجال الرؤية الأفقي","Horizontal FOV")}</span></div><div class="studio-kpi"><b>${fmt(vfov)}°</b><span>${T2("مجال الرؤية الرأسي (16:9)","Vertical FOV (16:9)")}</span></div><div class="studio-kpi"><b>${fmt(frameW)} m</b><span>${T2("عرض الكادر التقريبي عند العنصر","Approximate frame width at the subject")}</span></div>`;
     const advice=[];if(d<.5)advice.push("الكاميرا قريبة جدًا من العنصر؛ راجع الحد الأدنى للتركيز وتشوه المنظور.");if(frameW>data.w*1.2)advice.push("مجال الرؤية واسع وقد يدخل أجزاء كبيرة من المكان في الكادر.");if(data.cam.x<.2||data.cam.y<.2||data.cam.x>data.w-.2||data.cam.y>data.d-.2)advice.push("الكاميرا قريبة من حدود المكان؛ تأكد من وجود مساحة فعلية للحامل والمصور.");
     data.lights.forEach(l=>{let ld=Math.hypot(l.x-data.subject.x,l.y-data.subject.y);if(ld<.5)advice.push(`${l.name}: المصدر قريب جدًا من العنصر حسب المخطط.`);if(ld>Math.max(data.w,data.d)*1.5)advice.push(`${l.name}: المسافة كبيرة؛ راجع قدرة الوحدة وفقد الضوء.`);});
     if(data.move!=="static"){
@@ -5970,7 +5971,7 @@ function fbSections(){
     return [L(f.label), val_];
   })});
   S.push({h:T2("خطة الإضاءة","Lighting plan"), rows:(FIXTURES || []).map(x => [L(x.role) + " — " + L(x.name), L(x.purpose) + " · (" + x.x.toFixed(1) + ", " + x.y.toFixed(1) + ") " + M + (x.h != null ? " · " + T2("ارتفاع ","height ") + x.h + " " + M : "") + (x.cct ? " · " + x.cct + "K" : "") + (x.stops != null ? " · " + x.stops + " stops" : "")])});
-  S.push({h:T2("استوديو المشهد (أبعاد فعلية)","Scene studio (real dimensions)"), rows:[[T2("المكان","Location"), st.w + " × " + st.d + " × " + st.h + " " + M], [T2("الشباك","Window"), WN[st.window] + (st.window !== "none" ? " (" + st.windowPos + "%)" : "")], [T2("الشمس / الوقت","Sun / time"), SN[st.sun] + " · " + st.time], [T2("الكاميرا","Camera"), st.focal + "mm · f/" + st.aperture + " · " + T2("FOV أفقي ","horizontal FOV ") + fovS + "° · " + T2("ارتفاع ","height ") + st.cam.height + " " + M], [T2("الحركة","Movement"), st.move], [T2("الأسطح","Surfaces"), st.surface]].concat(st.lights.map(l => [T2("إضاءة: ","Light: ") + l.name + " (" + l.role + ")", l.power + "% · " + l.cct + "K · " + T2("ارتفاع ","height ") + l.height + " " + M + " · (" + l.x.toFixed(1) + ", " + l.y.toFixed(1) + ")"]))});
+  S.push({h:T2("استوديو المشهد (أبعاد فعلية)","Scene studio (real dimensions)"), rows:[[T2("المكان","Location"), st.w + " × " + st.d + " × " + st.h + " " + M], [T2("الشباك","Window"), WN[st.window] + (st.window !== "none" ? " (" + st.windowPos + "%)" : "")], [T2("الشمس / الوقت","Sun / time"), SN[st.sun] + " · " + st.time], [T2("الكاميرا","Camera"), st.focal + "mm · f/" + st.aperture + " · " + T2("FOV أفقي ","horizontal FOV ") + fovS + "° · " + T2("ارتفاع ","height ") + st.cam.height + " " + M], [T2("الحركة","Movement"), ({static:T2("ثابتة","Static"),dolly:T2("دولي (Dolly)","Dolly"),truck:T2("تراك (Truck)","Truck"),orbit:T2("أوربيت (Orbit)","Orbit"),handheld:T2("على الكتف (Handheld)","Handheld"),tilt:T2("إمالة / تحريك (Tilt / Pan)","Tilt / Pan")})[st.move] || st.move], [T2("الأسطح","Surfaces"), st.surface]].concat(st.lights.map(l => [T2("إضاءة: ","Light: ") + l.name + " (" + l.role + ")", l.power + "% · " + l.cct + "K · " + T2("ارتفاع ","height ") + l.height + " " + M + " · (" + l.x.toFixed(1) + ", " + l.y.toFixed(1) + ")"]))});
   S.push({h:T2("قائمة اللقطات","Shot list"), rows:(SHOTS || []).map((x, i) => [T2("لقطة ","Shot ") + (i + 1), [sizeLabel(x.size), angleLabel(x.angle), x.lens, moveLabel(x.movement), x.duration].filter(Boolean).join(" · ") + (x.light ? " | " + T2("إضاءة: ","light: ") + val(x.light) : "")])});
   S.push({h:T2("المراجع المستخدمة","References used"), rows:RUSE.map(u => { const r = REFS.find(x => x.id === u.id); return r ? [r.title || r.id, lang === "en" ? u.en : u.ar] : null; }).filter(Boolean).concat([[T2("مراجع اللوك المربوطة","Linked look references"), (mbTitles() || "").replace(/\n/g, T2("، ",", "))]])});
   S.forEach(x => x.rows = x.rows.filter(r => r[1] && String(r[1]).trim()));
@@ -6515,7 +6516,31 @@ const NEW_EN = {
   "نسخ ملخص الإضاءة":"Copy lighting summary","نسخ المعدات":"Copy gear list",
   "الغلاف":"Cover","غير محدد":"Not set",
   "تم التنزيل":"Downloaded","جاري تجهيز الملف...":"Preparing the file...",
-  "المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة.":"The browser blocked the window; an HTML file for printing was downloaded."
+  "المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة.":"The browser blocked the window; an HTML file for printing was downloaded.",
+  "اكتب اسم المشروع الأول.":"Write the project name first.",
+  "المشروع اتعمل واتحفظ على الجهاز.":"The project was created and saved on this device.",
+  "أنشئ مشروع أو افتح مشروع الأول.":"Create a project or open one first.",
+  "تم حفظ المشهد داخل المشروع.":"Scene saved inside the project.",
+  "تم فتح المشروع.":"Project opened.",
+  "تم استرجاع المشهد. احفظه بعد التعديل لو عايز تحتفظ بالتغييرات.":"Scene restored. Save it after editing if you want to keep the changes.",
+  "تم حذف المشروع من هذا الجهاز.":"The project was deleted from this device.",
+  "تم تصدير نسخة المشاريع.":"Projects backup exported.",
+  "تم استيراد المشاريع بدون تكرار المعرفات.":"Projects imported without duplicating IDs.",
+  "ملف النسخة الاحتياطية غير صالح.":"The backup file is invalid.",
+  "تم استرجاع آخر مسودة محفوظة تلقائيًا.":"The last auto-saved draft was restored.",
+  "مفيش مسودة محفوظة للاسترجاع.":"No saved draft to restore.",
+  "اتضاف المرجع لوصف المشهد. راجع باقي بيانات البريف قبل التحليل.":"The reference was added to the scene description. Review the rest of the brief before analysis.",
+  "تم نسخ الوصفة.":"Recipe copied.",
+  "مفيش نتائج مطابقة. جرّب كلمة تانية.":"No matching results. Try another word.",
+  "فول فريم (Full Frame · 36mm)":"Full Frame (36mm)",
+  "كروب فريم (APS-C · 23.5mm)":"APS-C (23.5mm)",
+  "مايكرو فور ثيردز (Micro 4/3 · 17.3mm)":"Micro Four Thirds (17.3mm)",
+  "سوبر ٣٥ (Super 35 · 24.9mm)":"Super 35 (24.9mm)",
+  "دولي (Dolly)":"Dolly",
+  "تراك (Truck)":"Truck",
+  "أوربيت (Orbit)":"Orbit",
+  "على الكتف (Handheld)":"Handheld",
+  "إمالة / تحريك (Tilt / Pan)":"Tilt / Pan"
 };
 Object.entries(NEW_EN).forEach(([k,v]) => { ST_EXACT.set(k, v); if(k.length >= 14) ST_PHRASES.push([k, v]); });
 ST_PHRASES.sort((a, b) => b[0].length - a[0].length);
@@ -6549,7 +6574,21 @@ xtScan = function(){
   if(_xtBusy) return; _xtBusy = true;
   try{ if(lang === "en") xtDom(document.body); else xtRestore(); } finally{ _xtBusy = false; }
 };
-{ const _ak = applyLang; applyLang = function(){ _ak(); try{ renderAlts(); }catch(e){} xtScan(); anRelabel(); }; }
+/* language-aware projects panel (composite strings the dictionary cannot catch) */
+renderProjects = function(){
+  const box = byId("pr-list"); if(!box) return;
+  const EN = lang === "en", LOC = EN ? "en-GB" : "ar-EG";
+  box.innerHTML = SB_PROJECTS.length ? SB_PROJECTS.map(p => `<article class="project-card ${p.id===SB_ACTIVE?"active":""}"><h3>${esc(p.name)}</h3><div class="project-meta">${esc(p.client || T2("بدون عميل","No client"))} · ${p.scenes.length} ${T2("مشهد","scene(s)")} · ${p.updatedAt ? new Date(p.updatedAt).toLocaleDateString(LOC) : ""}</div>${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}<div class="project-actions"><button class="btn sm ${p.id===SB_ACTIVE?"primary":"line"}" data-pr-act="open" data-id="${esc(p.id)}">${p.id===SB_ACTIVE ? T2("المشروع الحالي","Current project") : T2("فتح المشروع","Open project")}</button><button class="btn sm line" data-pr-act="delete" data-id="${esc(p.id)}">${T2("حذف","Delete")}</button></div>${p.scenes.length ? `<div class="mt">${p.scenes.map(sc => `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><span>${esc(sc.name)} <small class="project-meta">${new Date(sc.updatedAt).toLocaleString(LOC)}</small></span><button class="btn sm ghost" data-pr-act="restore" data-id="${esc(p.id)}" data-scene="${esc(sc.id)}">${T2("استرجاع","Restore")}</button></div>`).join("")}</div>` : ""}</article>`).join("") : `<div class="project-empty">${T2("لسه مفيش مشاريع. ابدأ بإنشاء أول مشروع.","No projects yet. Start by creating your first project.")}</div>`;
+  const p = activeProject(); byId("pr-active-note").textContent = p ? T2("المشروع الحالي: ","Current project: ") + p.name + " — " + p.scenes.length + " " + T2("مشهد محفوظ.","saved scene(s).") : T2("اختار مشروع أو أنشئ مشروع جديد لحفظ المشاهد.","Pick a project or create a new one to save scenes.");
+};
+/* sync status keeps its (ar, en) pair so a language switch can re-render it */
+let _psPair = null;
+psStat = function(m, en){
+  if(m != null) _psPair = {ar: m, en: typeof en === "string" ? en : null};
+  const s = byId("ps-sync"); if(!s) return;
+  s.textContent = !_psPair ? "" : (lang === "en" && _psPair.en != null ? _psPair.en : _psPair.ar);
+};
+{ const _ak = applyLang; applyLang = function(){ _ak(); try{ renderAlts(); }catch(e){} try{ renderProjects(); }catch(e){} try{ renderCatalog(); }catch(e){} try{ fbRender(); }catch(e){} try{ if(typeof ST !== "undefined" && ST.render) ST.render(); }catch(e){} try{ psStat(); }catch(e){} try{ refreshNew(); }catch(e){} try{ gearStat(); }catch(e){} xtScan(); anRelabel(); }; }
 function anRelabel(){
   const m = T2("التحليل خلص، النتيجة تحت", "Analysis finished, the result is below"), d = byId("an-done"), h = byId("an-status");
   if(d && !d.hidden && /^✓/.test(d.textContent)) d.textContent = "✓ " + m;
@@ -6563,12 +6602,12 @@ const altsCard = byId("st-alts-card"), bt = document.querySelector(".bt-wrap");
 if(altsCard && bt){
   ["h-alts", "alt-note", "alts", "alt-msg"].forEach(id => { const e = byId(id); if(e) altsCard.appendChild(e); });
   const ab = byId("alt-btn"); if(ab){ const row = ab.closest(".row"); altsCard.insertBefore(row, byId("alt-msg")); }
-  ["exp-png", "exp-print"].forEach(id => { const e = byId(id); if(e) e.hidden = true; });
   const more = byId("fd-more-body");
   ["cp-light", "cp-gear", "cp-status"].forEach(id => { const e = byId(id); if(e && more) more.appendChild(e); });
+  ["exp-png", "exp-print", "exp-status"].forEach(id => { const e = byId(id); if(e && more){ e.hidden = true; more.appendChild(e); } });
   bt.remove();
 }
-let _stSnap = null, _stPush = false, _stPullT = 0;
+let _stSnap = null, _stPush = false, _stPullT = 0, _stHeavyT = 0;
 const sd = () => ST.get();
 const snapOf = () => { const d = sd(); return JSON.stringify({w:d.w, d:d.d, cam:[d.cam.x, d.cam.y], fl:[d.focal, d.sensor], sub:[d.subject.x, d.subject.y], win:[d.window, d.windowPos], lights:d.lights}); };
 const num0 = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
@@ -6629,12 +6668,12 @@ function stPushNow(){
       FIXTURES.splice(0, FIXTURES.length, ...next); changed = true;
     }
     _stSnap = now;
-    if(changed){ briefVer++; buildPlan(); try{ buildSummary(); }catch(e){} try{ if(shotSrc === "draft"){ SHOTS = draftShots(); shotVer = briefVer; } renderShots(); }catch(e){} }
+    if(changed){ briefVer++; buildPlan(); clearTimeout(_stHeavyT); _stHeavyT = setTimeout(() => { try{ buildSummary(); }catch(e){} try{ if(shotSrc === "draft"){ SHOTS = draftShots(); shotVer = briefVer; } renderShots(); }catch(e){} }, 250); }
   } finally{ _stPush = false; }
 }
-{ const _bp = buildPlan; buildPlan = function(elId, pid){ const r = _bp.apply(this, arguments); if((!elId || elId === "plan") && !_stPush){ clearTimeout(_stPullT); _stPullT = setTimeout(stPull, 0); } return r; }; }
-new MutationObserver(() => { clearTimeout(stPushT); stPushT = setTimeout(stPushNow, 0); }).observe(byId("st-kpis"), {childList:true, subtree:true});
+{ const _bp = buildPlan; buildPlan = function(elId, pid){ const r = _bp.apply(this, arguments); if((!elId || elId === "plan") && !_stPush){ clearTimeout(_stPullT); _stPullT = setTimeout(stPull, 150); } return r; }; }
 var stPushT = 0;
+new MutationObserver(() => { clearTimeout(stPushT); stPushT = setTimeout(stPushNow, 0); if(lang === "en"){ try{ xtDom(byId("st-advice")); }catch(e){} } }).observe(byId("st-kpis"), {childList:true, subtree:true});
 ["input", "change", "click"].forEach(ev => byId("tab-studio").addEventListener(ev, () => { clearTimeout(stPushT); stPushT = setTimeout(stPushNow, 0); }));
 // start: a saved studio wins (it is the one model now); otherwise the plan on screen fills it
 try{
