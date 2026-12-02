@@ -561,7 +561,7 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
     </div>
   </div>
   <div class="tabs-in" id="tabs" role="tablist" data-i18n-aria="tabsAria">
-    <button type="button" class="tab" role="tab" id="tb-projects" data-tab="projects" aria-controls="tab-projects">المشاريع</button>
+    <button type="button" class="tab" role="tab" id="tb-projects" data-tab="projects" aria-controls="tab-projects" data-i18n="tabProjects"></button>
     <button type="button" class="tab" role="tab" id="tb-brief" data-tab="brief" aria-controls="tab-brief" data-i18n="tabBrief"></button>
     <button type="button" class="tab" role="tab" id="tb-look" data-tab="look" aria-controls="tab-look" data-i18n="tabLook"></button>
     <button type="button" class="tab" role="tab" id="tb-shots" data-tab="shots" aria-controls="tab-shots" data-i18n="tabShots"></button>
@@ -569,8 +569,8 @@ text.pcam{fill:#e8a33d;font-weight:700;font-size:12px;paint-order:stroke;stroke:
     <button type="button" class="tab" role="tab" id="tb-rev" data-tab="rev" aria-controls="tab-rev" data-i18n="tabRev"></button>
     <button type="button" class="tab" role="tab" id="tb-rc" data-tab="rc" aria-controls="tab-rc" data-i18n="tabRc"></button>
     <button type="button" class="tab" role="tab" id="tb-tools" data-tab="tools" aria-controls="tab-tools" data-i18n="tabTools"></button>
-    <button type="button" class="tab" role="tab" id="tb-studio" data-tab="studio" aria-controls="tab-studio">استوديو المشهد</button>
-    <button type="button" class="tab" role="tab" id="tb-final" data-tab="final" aria-controls="tab-final">البريف النهائي</button>
+    <button type="button" class="tab" role="tab" id="tb-studio" data-tab="studio" aria-controls="tab-studio" data-i18n="tabStudio"></button>
+    <button type="button" class="tab" role="tab" id="tb-final" data-tab="final" aria-controls="tab-final" data-i18n="tabFinal"></button>
   </div>
 </header>
 <div id="netbar" class="netbar" role="status" hidden></div>
@@ -1102,7 +1102,7 @@ const STR = {
       ["الشبكة","كل مربع = 1 m"]
     ],
     /* tabs */
-    tabsAria:"التبويبات", tabBrief:"البريف", tabRefs:"المراجع", tabRev:"هندسة عكسية", tabTools:"الأدوات",
+    tabsAria:"التبويبات", tabProjects:"المشاريع", tabStudio:"استوديو المشهد", tabFinal:"البريف النهائي", tabBrief:"البريف", tabRefs:"المراجع", tabRev:"هندسة عكسية", tabTools:"الأدوات",
     soon:"الجزء ده جاي في مرحلة تانية.",
     /* photo / video */
     modeAria:"نوع المشروع", modePhoto:"فوتو", modeVideo:"فيديو",
@@ -1176,7 +1176,7 @@ const STR = {
       ["Grid","each square is 1 m"]
     ],
     /* tabs */
-    tabsAria:"Tabs", tabBrief:"Brief", tabRefs:"References", tabRev:"Reverse-engineer", tabTools:"Tools",
+    tabsAria:"Tabs", tabProjects:"Projects", tabStudio:"Scene studio", tabFinal:"Final brief", tabBrief:"Brief", tabRefs:"References", tabRev:"Reverse-engineer", tabTools:"Tools",
     soon:"This part comes in a later stage.",
     /* photo / video */
     modeAria:"Project type", modePhoto:"Photo", modeVideo:"Video",
@@ -5079,7 +5079,7 @@ function productionPack(){
   const shots=SHOTS.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(sizeLabel(x.size))}</td><td>${esc(angleLabel(x.angle))}</td><td>${esc(x.lens||"-")}</td><td>${esc(moveLabel(x.movement))}</td><td>${esc(x.status||"planned")}</td><td>${esc(x.duration||"")}</td><td>${esc(val(x.light)||"")}</td><td>${esc(x.continuity||"")}</td></tr>`).join("");
   const lights=FIXTURES.map(x=>`<li><b>${esc(L(x.role))} — ${esc(L(x.name))}</b>: ${esc(L(x.purpose))} · ${x.x.toFixed(1)}m, ${x.y.toFixed(1)}m · ${x.cct||"-"}K · ${x.stops==null?"-":x.stops+" stops"}</li>`).join("");
   const doc=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px/1.7 Arial,sans-serif;color:#20242a;margin:32px;max-width:1000px}h1,h2{margin:0 0 12px}h2{margin-top:26px;border-bottom:2px solid #ddd;padding-bottom:6px}p{color:#555}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #ddd;padding:8px;text-align:right;vertical-align:top}th{background:#f1f1f1;width:22%}.btn{padding:10px 16px;background:#222;color:#fff;border:0;border-radius:6px;margin-bottom:16px}@media print{.btn{display:none}body{margin:10mm}}</style><button class="btn" onclick="print()">طباعة / حفظ PDF</button><h1>${esc(title)}</h1><p>${esc(p?p.client||"":"")} · ${new Date().toLocaleDateString("ar-EG")} · ${mode==="video"?"فيديو":"صورة ثابتة"}</p><h2>بريف المشهد</h2><table>${rows}</table><h2>قائمة اللقطات</h2><table><tr><th>#</th><th>الحجم</th><th>الزاوية</th><th>العدسة</th><th>الحركة</th><th>الحالة</th><th>المدة</th><th>الإضاءة</th><th>الاستمرارية</th></tr>${shots||"<tr><td colspan=9>لم يتم إعداد قائمة لقطات بعد.</td></tr>"}</table><h2>خطة الإضاءة</h2><ul>${lights}</ul><h2>معدات التصوير</h2><p>${esc(valField("camera"))} — ${esc(valField("lenses"))}</p><p>${esc(valField("kit"))}</p><h2>مراجع اللوك</h2><p style="white-space:pre-line">${esc(mbTitles())}</p><h2>ملاحظات الإنتاج</h2><p>${esc(p?p.note||"":"")}</p><p>تم توليد المستند محليًا من Scene Brief. راجع كل القياسات والاختيارات ميدانيًا قبل التنفيذ.</p></html>`;
-  const w=window.open("","_blank");if(!w){saveBlob(new Blob([doc],{type:"text/html;charset=utf-8"}),"scene-brief-production-pack.html");prStatus("المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة.");return;}w.document.open();w.document.write(doc);w.document.close();
+  const w=window.open("","_blank");if(!w){saveBlob(new Blob([doc],{type:"text/html;charset=utf-8"}),"scene-brief-production-pack.html");prStatus(T2("المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة.","The browser blocked the window; an HTML file for printing was downloaded."));return;}w.document.open();w.document.write(doc);w.document.close();
 }
 byId("pr-pack").addEventListener("click",()=>fbPrint());
 
@@ -5632,6 +5632,26 @@ document.addEventListener("click", e => {
   if(b) applyIdea(b.dataset.sg);
 });
 
+const ST_EN = {"+ إضافة مصدر إضاءة": "+ Add a light", "مثال: حوائط بيضاء، أرضية خشب، سطح رخامي لامع": "Example: white walls, wooden floor, glossy marble surface", "مخطط تفاعلي لمكان التصوير": "Interactive plan of the shooting location", "إعادة ضبط المخطط": "Reset plan", "اتجاه الشمس التقريبي": "Approximate sun direction", "ارتفاع السقف (متر)": "Ceiling height (m)", "ارتفاع الكاميرا (متر)": "Camera height (m)", "ارتفاع مركز العنصر (متر)": "Subject center height (m)", "ارفع صور المكان من زوايا مختلفة، ثم أدخل الأبعاد واتجاه الشبابيك. تقدر تحرك الكاميرا والشخص ومصادر الإضاءة مباشرة على المخطط؛ الحسابات تتحدث لحظيًا. الصور والتحليلات الأولية لا تستبدل قياسات الموقع الفعلية.": "Upload photos of the place from different angles, then enter the dimensions and window direction. You can move the camera, the subject and the lights directly on the plan; the numbers update live. Photos and first-pass analysis do not replace real measurements on location.", "استوديو المشهد — Location Scout & Scene Editor": "Scene studio — Location Scout & Scene Editor", "استورد الخطة من تحليل البريف": "Import the plan from the brief analysis", "اسحب الكاميرا (C) أو العنصر (S) أو وحدات الإضاءة لتغيير مواقعها. الأزرق يمثل الشباك/الضوء الطبيعي، والبرتقالي يمثل وحدات الإضاءة الصناعية. المخطط أفقي ثنائي الأبعاد، وليس محاكاة 3D أو قياسًا ضوئيًا.": "Drag the camera (C), the subject (S) or the lights to change their positions. Blue is the window / natural light, orange is the artificial lights. This is a 2D top-down plan, not a 3D simulation or a light measurement.", "اكتب فكرة ومود المشهد في تبويب البريف وادوس «حلّل الصورة»، والباقي بيتجمّع هنا لوحده: الإضاءة، الكاميرا، الاستوديو، اللقطات، المراجع والمعدات. مفيش حاجة تتكتب مرتين.": "Write the scene idea and mood in the Brief tab and press \"Analyze the photo\"; the rest gathers here by itself: lighting, camera, studio, shots, references and gear. Nothing gets written twice.", "البريف النهائي": "Final brief", "البعد البؤري (mm)": "Focal length (mm)", "الجنوبي": "South", "الشباك على أي حائط؟": "Which wall is the window on?", "الشرقي": "East", "الشمالي": "North", "الغربي": "West", "المخطط التفاعلي من أعلى": "Interactive top-down plan", "بيانات المكان والتصوير": "Location and shooting data", "تحديث": "Refresh", "تصدير بيانات المشهد JSON": "Export scene data as JSON", "تنبيه هندسي: زاوية الرؤية محسوبة أفقيًا من عرض المستشعر والبعد البؤري. تقدير المسافة/الكادر تقريبي. لا يتم حساب Lux أو انعكاسات الأسطح أو الظلال ثلاثية الأبعاد في هذا الإصدار.": "Engineering note: the field of view is calculated horizontally from the sensor width and focal length. Distance and frame estimates are approximate. This version does not calculate lux, surface reflections or 3D shadows.", "ثابتة": "Static", "جنوب": "South", "حركة الكاميرا": "Camera movement", "حلّل صور المكان بالذكاء الاصطناعي": "Analyze the location photos with AI", "شرق": "East", "شمال": "North", "غرب": "West", "غير معروف": "Unknown", "صور المكان (اختار أكتر من صورة)": "Location photos (pick more than one)", "طباعة / PDF": "Print / PDF", "عرض المكان (متر)": "Room width (m)", "عمق المكان (متر)": "Room depth (m)", "فتحة العدسة": "Aperture", "لا يوجد / غير معروف": "None / unknown", "مصادر الإضاءة": "Lights", "مقاس المستشعر": "Sensor size", "مكان الشباك على الحائط (%)": "Window position on the wall (%)", "نسخ كنص": "Copy as text", "نسخ ملخص التنفيذ": "Copy execution summary", "نهاية مسار الكاميرا X (م)": "Camera path end X (m)", "نهاية مسار الكاميرا Y (م)": "Camera path end Y (m)", "وصف الأسطح والألوان": "Surfaces and colours", "وقت التصوير": "Shooting time", "يتم حفظ إعدادات الاستوديو تلقائيًا على هذا الجهاز.": "Studio settings are saved automatically on this device.", "تم الحفظ محليًا": "Saved locally", "مساحة التخزين ممتلئة؛ صدّر JSON للاحتفاظ بنسخة.": "Storage is full; export the JSON to keep a copy.", "عرض الكادر التقريبي عند العنصر": "Approximate frame width at the subject", "الكاميرا قريبة جدًا من العنصر؛ راجع الحد الأدنى للتركيز وتشوه المنظور.": "The camera is very close to the subject; check the minimum focus distance and perspective distortion.", "مجال الرؤية واسع وقد يدخل أجزاء كبيرة من المكان في الكادر.": "The field of view is wide and may pull large parts of the place into the frame.", "الكاميرا قريبة من حدود المكان؛ تأكد من وجود مساحة فعلية للحامل والمصور.": "The camera is near the edge of the room; make sure there is real space for the tripod and operator.", ": المصدر قريب جدًا من العنصر حسب المخطط.": ": the light is very close to the subject on the plan.", ": المسافة كبيرة؛ راجع قدرة الوحدة وفقد الضوء.": ": the distance is large; check the unit's power and light falloff.", "تحذير مسار: قد تدخل مصادر الإضاءة في مجال الكاميرا أثناء الحركة: ": "Path warning: lights may enter the camera's view during the move: ", "، ": ", ", ". راجع الكادر فعليًا.": ". Check the frame on location.", "تم فحص تقريبي لتداخل وحدات الإضاءة مع مخروط الرؤية على المسار.": "A rough check was done for lights overlapping the camera's view cone along the path.", "متر.": "m.", "الكاميرا ثابتة؛ لا يوجد مسار حركة.": "The camera is static; there is no movement path.", "الأسهم توضح اتجاهات هندسية تقريبية فقط؛ ارتفاع وحدات الإضاءة وخصائص المعدّلات لا تُحاكى ثلاثيًّا هنا.": "Arrows show approximate geometric directions only; light heights and modifier properties are not simulated in 3D here.", "اسم / وظيفة المصدر": "Light name / purpose", "الدور": "Role", "حذف": "Delete", "الارتفاع (م)": "Height (m)", "مفيش مصادر إضاءة. أضف مصدرًا للبدء.": "No lights yet. Add one to start.", "الحد الأقصى 8 مصادر في المخطط.": "The plan allows at most 8 lights.", "إعادة ضبط مواقع العناصر والإضاءة؟": "Reset the positions of the elements and lights?", "ارفع صورة واحدة على الأقل.": "Upload at least one photo.", "تحليل الصور يحتاج تسجيل الدخول والاتصال بخدمة التحليل.": "Photo analysis needs you to be signed in and connected to the analysis service.", "جاري تحليل المكان…": "Analyzing the place…", "اكتمل التحليل المبدئي. راجع النتائج وأكدها بنفسك قبل اعتمادها.": "First-pass analysis is done. Review the results and confirm them yourself before relying on them.", "تم نسخ ملخص التنفيذ.": "Execution summary copied.", "انسخ الملخص:": "Copy the summary:", "هيستبدل أماكن الكاميرا والإضاءة والمكان في الاستوديو بخطة تحليل البريف. متابعة؟": "This will replace the camera, light and room positions in the studio with the brief analysis plan. Continue?", "اعمل تحليل أو اختار ستايل في تبويب البريف الأول عشان يبقى فيه خطة.": "Run an analysis or pick a style in the first Brief tab so there is a plan to import.", "لا يوجد": "None"};
+const ST_EXACT = new Map(Object.entries(ST_EN)), ST_PHRASES = Object.entries(ST_EN).filter(([k]) => k.length >= 14).sort((a, b) => b[0].length - a[0].length);
+/* English for the studio and final-brief strings: exact match for short ones, substring for sentences; user text is only touched where it equals one of these strings */
+function XT(str){
+  if(lang !== "en" || typeof str !== "string" || !/[\u0600-\u06ff]/.test(str)) return str;
+  const tr = str.trim(); if(ST_EXACT.has(tr)) return str.replace(tr, ST_EXACT.get(tr));
+  let o = str; for(const [k, v] of ST_PHRASES) if(o.indexOf(k) >= 0) o = o.split(k).join(v); return o;
+}
+function xtDom(root){
+  if(lang !== "en" || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const list = [];
+  while((n = w.nextNode())) if(/[\u0600-\u06ff]/.test(n.nodeValue)) list.push(n);
+  list.forEach(n => { const v = XT(n.nodeValue); if(v !== n.nodeValue) n.nodeValue = v; });
+  root.querySelectorAll("[placeholder],[aria-label]").forEach(e => { ["placeholder","aria-label"].forEach(a => { const v = e.getAttribute(a); if(v && /[\u0600-\u06ff]/.test(v)){ const x = XT(v); if(x !== v) e.setAttribute(a, x); } }); });
+}
+const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window), _prompt = window.prompt.bind(window);
+window.alert = m => _alert(XT(String(m))); window.confirm = m => _confirm(XT(String(m))); window.prompt = (m, d) => _prompt(XT(String(m)), d);
+let _xtBusy = false;
+function xtScan(){ if(_xtBusy || lang !== "en") return; _xtBusy = true; try{ xtDom(document.getElementById("tab-studio")); xtDom(document.getElementById("tab-final")); }finally{ _xtBusy = false; } }
+new MutationObserver(() => { if(lang === "en") xtScan(); }).observe(document.body, {childList:true, subtree:true, characterData:true});
 /* ================= SCENE STUDIO v12 =================
    Spatial editor + location-photo scout. AI observations are advisory and user-confirmed.
    This is a 2D plan with geometric camera FOV, not a photometric/3D renderer. */
@@ -5682,7 +5702,7 @@ const ST = (() => {
       const vx=data.camEnd.x-data.cam.x,vy=data.camEnd.y-data.cam.y,vl=Math.hypot(vx,vy)||1;
       const hit=data.lights.filter(l=>{const t=Math.max(0,Math.min(1,((l.x-data.cam.x)*vx+(l.y-data.cam.y)*vy)/(vl*vl)));const px=data.cam.x+t*vx,py=data.cam.y+t*vy,sep=Math.hypot(l.x-px,l.y-py),along=(l.x-px)*vx+(l.y-py)*vy;return sep<Math.max(.25,dist()*Math.tan(fov()*Math.PI/360)*.45)&&along>0;});
       if(hit.length)advice.push("تحذير مسار: قد تدخل مصادر الإضاءة في مجال الكاميرا أثناء الحركة: "+hit.map(x=>x.name).join("، ")+". راجع الكادر فعليًا.");
-      advice.push(`مسار ${data.move}: ${fmt(data.cam.x)}, ${fmt(data.cam.y)} → ${fmt(data.camEnd.x)}, ${fmt(data.camEnd.y)} متر. تم فحص تقريبي لتداخل وحدات الإضاءة مع مخروط الرؤية على المسار.`);
+      advice.push(`${lang==="en"?"Path":"مسار"} ${data.move}: ${fmt(data.cam.x)}, ${fmt(data.cam.y)} → ${fmt(data.camEnd.x)}, ${fmt(data.camEnd.y)} ${lang==="en"?"m.":"متر."} تم فحص تقريبي لتداخل وحدات الإضاءة مع مخروط الرؤية على المسار.`);
     } else advice.push("الكاميرا ثابتة؛ لا يوجد مسار حركة.");
     advice.push("الأسهم توضح اتجاهات هندسية تقريبية فقط؛ ارتفاع وحدات الإضاءة وخصائص المعدّلات لا تُحاكى ثلاثيًّا هنا.");$("st-advice").textContent=advice.join(" ");
   }
@@ -5730,40 +5750,41 @@ document.getElementById("st-from-brief").onclick = () => {
 };
 function fbSections(){
   const f$ = id => document.getElementById(id), v = id => { const f = FIELDS.find(x => x.id === id); return f && f.el ? String(f.el.value || "").trim() : ""; };
-  const st = ST.get(), WN = {north:"الشمالي",east:"الشرقي",south:"الجنوبي",west:"الغربي",none:"لا يوجد"}, SN = {east:"شرق",south:"جنوب",west:"غرب",north:"شمال",unknown:"غير معروف"};
+  const st = ST.get(), WN = {north:T2("الشمالي","North"),east:T2("الشرقي","East"),south:T2("الجنوبي","South"),west:T2("الغربي","West"),none:T2("لا يوجد","None")}, SN = {east:T2("شرق","East"),south:T2("جنوب","South"),west:T2("غرب","West"),north:T2("شمال","North"),unknown:T2("غير معروف","Unknown")}, M = T2("م","m");
   const fovS = (2 * Math.atan(st.sensor / (2 * st.focal)) * 180 / Math.PI).toFixed(1), S = [];
-  S.push({h:"المود والفكرة", rows:[["الفكرة", (f$("desc").value || "").trim()], ["العنوان", ((f$("lk-title") || {}).value || "").trim()], ["النوع", mode === "video" ? "فيديو" : "صورة ثابتة"]]});
-  S.push({h:"بريف المشهد", rows:FIELDS.filter(f => !f.video || mode === "video").map(f => {
+  S.push({h:T2("المود والفكرة","Mood and idea"), rows:[[T2("الفكرة","Idea"), (f$("desc").value || "").trim()], [T2("العنوان","Title"), ((f$("lk-title") || {}).value || "").trim()], [T2("النوع","Type"), mode === "video" ? T2("فيديو","Video") : T2("صورة ثابتة","Still photo")]]});
+  S.push({h:T2("بريف المشهد","Scene brief"), rows:FIELDS.filter(f => !f.video || mode === "video").map(f => {
     let val_ = "";
-    if(f.type === "multi") val_ = (f.options || []).filter(o => Array.isArray(f.value) && f.value.indexOf(o.v) >= 0).map(o => L(o)).join("، ");
+    if(f.type === "multi") val_ = (f.options || []).filter(o => Array.isArray(f.value) && f.value.indexOf(o.v) >= 0).map(o => L(o)).join(T2("، ",", "));
     else if(f.type === "select"){ const o = (f.options || []).find(o => o.v === (f.el && f.el.value)); val_ = o ? L(o) : ""; }
     else val_ = f.el ? String(f.el.value || "").trim() : "";
     return [L(f.label), val_];
   })});
-  S.push({h:"خطة الإضاءة", rows:(FIXTURES || []).map(x => [L(x.role) + " — " + L(x.name), L(x.purpose) + " · (" + x.x.toFixed(1) + ", " + x.y.toFixed(1) + ") م" + (x.h != null ? " · ارتفاع " + x.h + " م" : "") + (x.cct ? " · " + x.cct + "K" : "") + (x.stops != null ? " · " + x.stops + " stops" : "")])});
-  S.push({h:"الكاميرا والمعدات", rows:[["الكاميرا", v("camera")], ["العدسات", v("lenses")], ["المعدات", v("kit")], ["زاوية الرؤية في الخطة", CAMERA && CAMERA.fov ? CAMERA.fov + "°" : ""]]});
-  S.push({h:"استوديو المشهد (أبعاد فعلية)", rows:[["المكان", st.w + " × " + st.d + " × " + st.h + " م"], ["الشباك", WN[st.window] + (st.window !== "none" ? " (" + st.windowPos + "%)" : "")], ["الشمس / الوقت", SN[st.sun] + " · " + st.time], ["الكاميرا", st.focal + "mm · f/" + st.aperture + " · FOV أفقي " + fovS + "° · ارتفاع " + st.cam.height + " م"], ["الحركة", st.move], ["الأسطح", st.surface]].concat(st.lights.map(l => ["إضاءة: " + l.name + " (" + l.role + ")", l.power + "% · " + l.cct + "K · ارتفاع " + l.height + " م · (" + l.x.toFixed(1) + ", " + l.y.toFixed(1) + ")"]))});
-  S.push({h:"قائمة اللقطات", rows:(SHOTS || []).map((x, i) => ["لقطة " + (i + 1), [sizeLabel(x.size), angleLabel(x.angle), x.lens, moveLabel(x.movement), x.duration].filter(Boolean).join(" · ") + (x.light ? " | إضاءة: " + val(x.light) : "")])});
-  S.push({h:"المراجع المستخدمة", rows:RUSE.map(u => { const r = REFS.find(x => x.id === u.id); return r ? [r.title || r.id, u.ar] : null; }).filter(Boolean).concat([["مراجع اللوك المربوطة", (mbTitles() || "").replace(/\n/g, "، ")]])});
+  S.push({h:T2("خطة الإضاءة","Lighting plan"), rows:(FIXTURES || []).map(x => [L(x.role) + " — " + L(x.name), L(x.purpose) + " · (" + x.x.toFixed(1) + ", " + x.y.toFixed(1) + ") " + M + (x.h != null ? " · " + T2("ارتفاع ","height ") + x.h + " " + M : "") + (x.cct ? " · " + x.cct + "K" : "") + (x.stops != null ? " · " + x.stops + " stops" : "")])});
+  S.push({h:T2("الكاميرا والمعدات","Camera and gear"), rows:[[T2("الكاميرا","Camera"), v("camera")], [T2("العدسات","Lenses"), v("lenses")], [T2("المعدات","Gear"), v("kit")], [T2("زاوية الرؤية في الخطة","Field of view in the plan"), CAMERA && CAMERA.fov ? CAMERA.fov + "°" : ""]]});
+  S.push({h:T2("استوديو المشهد (أبعاد فعلية)","Scene studio (real dimensions)"), rows:[[T2("المكان","Location"), st.w + " × " + st.d + " × " + st.h + " " + M], [T2("الشباك","Window"), WN[st.window] + (st.window !== "none" ? " (" + st.windowPos + "%)" : "")], [T2("الشمس / الوقت","Sun / time"), SN[st.sun] + " · " + st.time], [T2("الكاميرا","Camera"), st.focal + "mm · f/" + st.aperture + " · " + T2("FOV أفقي ","horizontal FOV ") + fovS + "° · " + T2("ارتفاع ","height ") + st.cam.height + " " + M], [T2("الحركة","Movement"), st.move], [T2("الأسطح","Surfaces"), st.surface]].concat(st.lights.map(l => [T2("إضاءة: ","Light: ") + l.name + " (" + l.role + ")", l.power + "% · " + l.cct + "K · " + T2("ارتفاع ","height ") + l.height + " " + M + " · (" + l.x.toFixed(1) + ", " + l.y.toFixed(1) + ")"]))});
+  S.push({h:T2("قائمة اللقطات","Shot list"), rows:(SHOTS || []).map((x, i) => [T2("لقطة ","Shot ") + (i + 1), [sizeLabel(x.size), angleLabel(x.angle), x.lens, moveLabel(x.movement), x.duration].filter(Boolean).join(" · ") + (x.light ? " | " + T2("إضاءة: ","light: ") + val(x.light) : "")])});
+  S.push({h:T2("المراجع المستخدمة","References used"), rows:RUSE.map(u => { const r = REFS.find(x => x.id === u.id); return r ? [r.title || r.id, lang === "en" ? u.en : u.ar] : null; }).filter(Boolean).concat([[T2("مراجع اللوك المربوطة","Linked look references"), (mbTitles() || "").replace(/\n/g, T2("، ",", "))]])});
   S.forEach(x => x.rows = x.rows.filter(r => r[1] && String(r[1]).trim()));
   return S;
 }
-const fbTitle = () => { const p = activeProject(); return (p ? p.name + " — " : "") + "البريف النهائي"; };
+const fbTitle = () => { const p = activeProject(); return (p ? p.name + " — " : "") + T2("البريف النهائي","Final brief"); };
 const fbHtml = S => S.map(x => "<h2>" + esc(x.h) + "</h2>" + (x.rows.length ? "<table>" + x.rows.map(r => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</table>" : "<p>—</p>")).join("");
 function fbTodo(){
   const t = [], untouched = !localStorage.getItem(ST_KEY);
-  if(source !== "ai") t.push("اعمل تحليل بالذكاء الاصطناعي من تبويب البريف (دلوقتي بتشوف عينة).");
-  if(untouched) t.push("راجع الأبعاد الفعلية للمكان في استوديو المشهد.");
-  if(!(SHOTS || []).length) t.push("ولّد قائمة لقطات من تبويب اللقطات.");
-  if(!(LINKED || []).length) t.push("اربط مرجع لوك واحد على الأقل.");
-  return t.length ? "للإكمال: " + t.join(" ") : "البريف مكتمل من كل التبويبات.";
+  if(source !== "ai") t.push(T2("اعمل تحليل بالذكاء الاصطناعي من تبويب البريف (دلوقتي بتشوف عينة).","Run an AI analysis from the Brief tab (you are looking at a sample right now)."));
+  if(untouched) t.push(T2("راجع الأبعاد الفعلية للمكان في استوديو المشهد.","Check the real dimensions of the place in Scene studio."));
+  if(!(SHOTS || []).length) t.push(T2("ولّد قائمة لقطات من تبويب اللقطات.","Generate a shot list from the Shots tab."));
+  if(!(LINKED || []).length) t.push(T2("اربط مرجع لوك واحد على الأقل.","Link at least one look reference."));
+  return t.length ? T2("للإكمال: ","To finish: ") + t.join(" ") : T2("البريف مكتمل من كل التبويبات.","The brief is complete across all tabs.");
 }
 function fbRender(){ document.getElementById("fb-out").innerHTML = '<style>#fb-out table{width:100%;border-collapse:collapse;margin:8px 0}#fb-out td,#fb-out th{border:1px solid var(--line);padding:8px;text-align:start;vertical-align:top}#fb-out th{width:28%;color:var(--text-dim);font-weight:500}#fb-out h2{margin-top:20px;font-size:var(--t16)}</style>' + fbHtml(fbSections()); document.getElementById("fb-todo").textContent = fbTodo(); }
 function fbPrint(){
   const S = fbSections(), t = esc(fbTitle());
-  const doc = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>' + t + '</title><style>body{font:14px/1.7 Arial,sans-serif;color:#20242a;margin:32px;max-width:1000px}h1,h2{margin:0 0 12px}h2{margin-top:26px;border-bottom:2px solid #ddd;padding-bottom:6px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:8px;text-align:right;vertical-align:top}th{background:#f1f1f1;width:24%}.btn{padding:10px 16px;background:#222;color:#fff;border:0;border-radius:6px;margin-bottom:16px}@media print{.btn{display:none}body{margin:10mm}}</style><button class="btn" onclick="print()">طباعة / حفظ PDF</button><h1>' + t + '</h1><p>' + new Date().toLocaleDateString("ar-EG") + '</p>' + fbHtml(S) + '<p>راجع كل القياسات والاختيارات ميدانيًا قبل التنفيذ.</p></html>';
+  const EN = lang === "en";
+  const doc = '<!doctype html><html lang="' + (EN ? "en" : "ar") + '" dir="' + (EN ? "ltr" : "rtl") + '"><meta charset="utf-8"><title>' + t + '</title><style>body{font:14px/1.7 Arial,sans-serif;color:#20242a;margin:32px;max-width:1000px}h1,h2{margin:0 0 12px}h2{margin-top:26px;border-bottom:2px solid #ddd;padding-bottom:6px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:8px;text-align:' + (EN ? "left" : "right") + ';vertical-align:top}th{background:#f1f1f1;width:24%}.btn{padding:10px 16px;background:#222;color:#fff;border:0;border-radius:6px;margin-bottom:16px}@media print{.btn{display:none}body{margin:10mm}}</style><button class="btn" onclick="print()">' + T2("طباعة / حفظ PDF","Print / Save PDF") + '</button><h1>' + t + '</h1><p>' + new Date().toLocaleDateString(EN ? "en-GB" : "ar-EG") + '</p>' + fbHtml(S) + '<p>' + T2("راجع كل القياسات والاختيارات ميدانيًا قبل التنفيذ.","Check every measurement and choice on location before shooting.") + '</p></html>';
   const w = window.open("", "_blank");
-  if(!w){ saveBlob(new Blob([doc], {type:"text/html;charset=utf-8"}), "scene-brief-final.html"); prStatus("المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة."); return; }
+  if(!w){ saveBlob(new Blob([doc], {type:"text/html;charset=utf-8"}), "scene-brief-final.html"); prStatus(T2("المتصفح منع النافذة؛ تم تنزيل ملف HTML للطباعة.","The browser blocked the window; an HTML file for printing was downloaded.")); return; }
   w.document.open(); w.document.write(doc); w.document.close();
 }
 document.getElementById("fb-refresh").onclick = fbRender;
@@ -5771,11 +5792,11 @@ document.getElementById("tb-final").addEventListener("click", fbRender);
 document.getElementById("fb-print").onclick = fbPrint;
 document.getElementById("fb-copy").onclick = async () => {
   const txt = fbSections().map(x => "■ " + x.h + "\n" + (x.rows.length ? x.rows.map(r => r[0] + ": " + r[1]).join("\n") : "—")).join("\n\n"), st = document.getElementById("fb-status");
-  try{ await navigator.clipboard.writeText(txt); st.textContent = "تم نسخ البريف."; }catch(e){ prompt("انسخ البريف:", txt); }
+  try{ await navigator.clipboard.writeText(txt); st.textContent = T2("تم نسخ البريف.","Brief copied."); }catch(e){ prompt(T2("انسخ البريف:","Copy the brief:"), txt); }
 };
 
 /* strings added above arrived after the first applyLang: re-apply so data-i18n nodes pick them up */
-applyLang();
+applyLang(); xtScan();
 
 </script>
 </body>
