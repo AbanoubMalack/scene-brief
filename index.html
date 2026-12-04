@@ -228,6 +228,16 @@ html[lang=ar] .sh{letter-spacing:0}
 .ab9-card p{line-height:1.8;margin:6px 0}.ab9-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0}.ab9-dl dt{color:var(--text-dim)}.ab9-dl dd{margin:0;overflow-wrap:anywhere}
 .ab9-ph{color:var(--text-dim);font-style:italic}.ab9-c{color:var(--text-dim);font-size:var(--t12)}.ab9-card a{color:var(--accent)}.ab9-card .btn{margin-top:10px;width:100%}
 @media print{.ab9,.copy9{display:none!important}}
+.techd{margin-top:6px}.techd summary{cursor:pointer;color:var(--text-dim);font-size:var(--t12)}.techd .tech{margin:6px 0 0;font-size:11px;color:var(--text-dim);overflow-wrap:anywhere}
+.tabwrap9{position:relative}
+.tabar9{display:none;position:absolute;top:0;bottom:0;width:34px;z-index:3;border:0;color:var(--accent);font-size:26px;line-height:1;cursor:pointer;padding:0}
+.tabar9.l{left:0;background:linear-gradient(90deg,var(--bg) 40%,transparent)}.tabar9.r{right:0;background:linear-gradient(270deg,var(--bg) 40%,transparent)}
+.tabar9.on{display:block}
+@media (min-width:761px){.tabar9{display:none!important}}
+.tabs-in{scroll-snap-type:x proximity}.tabs-in .tab{scroll-snap-align:center;flex:none}
+.toast9{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:250;display:flex;gap:14px;align-items:center;background:#262a31;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
+.toast9 span{white-space:nowrap}.toast9 button{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:6px 4px}
+html #p-sheet,html #msg,html #tab-brief .card,html .sheet{scroll-margin-top:calc(var(--hdr,190px) + 14px)}
 .credits{margin:var(--s6) auto var(--s5);max-width:70ch;padding:0 var(--s4);text-align:center;font-size:var(--t12)}
 .lr:first-child{border-top:0}.lr .note{margin:2px 0 0}
 .lr img{width:56px;height:56px;object-fit:cover;border-radius:var(--r-input);border:1px solid var(--paper-line);flex:none}
@@ -860,6 +870,7 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
       <button type="button" id="signout" class="btn line sm" data-i18n="signOut" hidden></button>
     </div>
   </div>
+  <div class="tabwrap9" id="tabwrap9"><button type="button" class="tabar9 l" id="tabl9" aria-hidden="true" tabindex="-1">‹</button><button type="button" class="tabar9 r" id="tabr9" aria-hidden="true" tabindex="-1">›</button>
   <div class="tabs-in" id="tabs" role="tablist" data-i18n-aria="tabsAria">
     <button type="button" class="tab" role="tab" id="tb-brief" data-tab="brief" aria-controls="tab-brief" data-i18n="tabBrief"></button>
     <button type="button" class="tab" role="tab" id="tb-studio" data-tab="studio" aria-controls="tab-studio" data-i18n="tabStudio"></button>
@@ -868,7 +879,7 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
     <button type="button" class="tab" role="tab" id="tb-final" data-tab="final" aria-controls="tab-final" data-i18n="tabFinal"></button>
     <button type="button" class="tab" role="tab" id="tb-projects" data-tab="projects" aria-controls="tab-projects" data-i18n="tabProjects"></button>
     <button type="button" class="tab" role="tab" id="tb-tools" data-tab="tools" aria-controls="tab-tools" data-i18n="tabTools"></button>
-  </div>
+  </div></div>
 </header>
 <div id="netbar" class="netbar" role="status" hidden></div>
 
@@ -2227,7 +2238,7 @@ const msgEl = () => document.getElementById("msg");
 function boxHTML(s, announce){
   if(s.kind === "warn") return `<div class="box"${announce ? ' role="status"' : ""}><p>${esc(s.m[lang])}</p></div>`;
   return `<div class="box"${announce ? ' role="alert"' : ""}><strong>${esc((s.h || MSG.failed)[lang])}</strong><p>${esc(s.m[lang])}</p>` +
-    (s.tech ? `<p class="tech" lang="en" dir="ltr">${esc(s.tech)}</p>` : "") +
+    (s.tech ? `<details class="techd"><summary>${lang === "en" ? "Details" : "تفاصيل"}</summary><p class="tech" lang="en" dir="ltr">${esc(s.tech)}</p></details>` : "") +
     (s.tail ? `<p>${esc(s.tail[lang])}${s.k ? " (" + esc(STR[lang][s.k]) + ")" : ""}</p>` : "") + `</div>`;
 }
 function renderMsg(announce){
@@ -5731,7 +5742,9 @@ function anDone(){
   }
   refreshAnalyze();
 }
-{ const _se = showError; showError = function(m, tech){ _se(m, /^HTTP 401/.test(tech || "") ? "" : tech); }; }
+{ const _se = showError; showError = function(m, tech){
+  if(/groq|openrouter|mistral|HTTP 429|HTTP 50[234]|quota|rate.?limit|no key/i.test(String(tech || ""))) m = {ar:"الحصة اليومية للتحليل خلصت أو الخوادم مشغولة دلوقتي. جرّب تاني بعد شوية. اللي على الشاشة لسه زي ما هو.", en:"The daily analysis limit is used up or the providers are busy right now. Please try again in a little while. Nothing on screen was changed."};
+  _se(m, /^HTTP 401/.test(tech || "") ? "" : tech); }; }
 /* sample brief becomes an empty state until a real analysis (or the user asks for the example) */
 (function(){
   const tab = byId("tab-brief"), plan = byId("p-plan"); if(!tab || !plan) return;
@@ -6876,7 +6889,13 @@ async function exportBoard(){
     const lk = linkedRefs().slice(0, 6), rimgs = await Promise.all(lk.map(async r => { let u = null; try{ u = URL.createObjectURL(await window.__refBlob8(r)); return await loadImg(u); }catch(e){ return null; } finally{ if(u) setTimeout(() => URL.revokeObjectURL(u), 10000); } }));
     const SANS = '"IBM Plex Sans Arabic","IBM Plex Sans","Segoe UI",Tahoma,Arial,sans-serif', MONO = '"IBM Plex Mono",Consolas,"Courier New",monospace';
     const INK = "#1b1d22", DIM = "#6b7280", LINE = "#e4e0d6", ACC = "#e8a33d", PAPER = "#faf8f3";
-    const fields = lookFieldIds().map(id => { const f = FIELDS.find(x => x.id === id); return [L(f.label), fieldText(f)]; }).filter(r => r[1] && String(r[1]).trim());
+    const gearFill = id => { try{
+      const nm = a => a.map(x => x.n).filter(Boolean).join(", ");
+      if(id === "camera") return nm(window.__camBodies8()) || (SUGG && SUGG.camera ? L(SUGG.camera) : "");
+      if(id === "lenses") return nm(window.__camLenses8()) || (SUGG && SUGG.lens ? L(SUGG.lens) : "");
+      if(id === "kit") return SUGG && SUGG.lighting ? L(SUGG.lighting) : "";
+    }catch(e){} return ""; };
+    const fields = lookFieldIds().concat(["kit"]).map(id => { const f = FIELDS.find(x => x.id === id); if(!f) return null; let v = fieldText(f); if(!v || v === t("unknown")) v = gearFill(id); return [L(f.label), v]; }).filter(r => r && r[1] && String(r[1]).trim() && r[1] !== t("unknown"));
     const lights = FIXTURES.map(f => ({role:L(f.role), name:L(f.name), val:lookFixVal(f), col:ROLE_COL[f.role.en] || DIM}));
     const pal = lookPalette(), proj = activeProject(), src = t(source === "ai" ? "srcAi" : "srcSample"), md = t(mode === "video" ? "modeVideo" : "modePhoto");
     const dstr = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG", {year:"numeric", month:"long", day:"numeric"});
@@ -6951,6 +6970,9 @@ async function exportBoard(){
       });
       else y += txt(t("noFx"), P, y, CW, 15, 400, DIM, 22) + 8;
       y += 22;
+      { const sg = SUGG ? [[t("suggCam"), SUGG.camera], [t("suggLens"), SUGG.lens], [t("suggSet"), SUGG.settings], [t("suggLight"), SUGG.lighting]].map(r => [r[0], r[1] ? L(r[1]) : ""]).filter(r => r[1]) : [];
+        if(sg.length){ head(t("hSugg")); y += txt(t("suggMark"), P, y - 4, CW, 13, 400, DIM, 19) + 10; sg.forEach(r => { y += txt(r[0], P, y, CW, 13, 500, DIM, 18); y += txt(r[1], P, y, CW, 17, 500, INK, 25) + 12; }); y += 14; }
+        if(SHOTS.length){ head(t("hShots")); SHOTS.slice(0, 12).forEach((sh, i) => { const c6 = shotCells(sh); const l1 = (i + 1) + ".  " + [c6[0], c6[1], c6[2], c6[3]].filter(x => x && x !== t("unknown")).join(t("sep")); y += txt(l1, P, y, CW, 16, 600, INK, 23, SANS, 2); const l2 = [c6[4], c6[5]].filter(x => x && x !== t("unknown")).join(" · "); if(l2) y += txt(l2, P + 26, y, CW - 26, 14, 400, DIM, 20, SANS, 3); y += 12; }); y += 10; } }
       if(lk.length){
         head(t("hLinked"));
         const cols = 3, gp = 18, tw = Math.floor((CW - gp * (cols - 1)) / cols), th = Math.round(tw * .56);
@@ -7382,8 +7404,10 @@ function bootRestore8(){
     if(dr && dr.savedAt && (!best || dr.savedAt >= best.savedAt)) best = dr;
     if(!best) return;
     if(best.src !== "ai" && !(best.description || "").trim()) return;     // nothing the user made: keep the starting sample
+    try{ if(sessionStorage.getItem("sb-skip-restore")){ sessionStorage.removeItem("sb-skip-restore"); return; } }catch(e){}
     restoreScene(best); projSync();
     const s = byId("bp-stat"); if(s) s.textContent = T2("رجّعت آخر شغل محفوظ ✓", "Restored your latest work ✓");
+    setTimeout(() => window.__toast9 && window.__toast9(T2("استرجعت آخر مسودة", "Restored your last draft"), T2("تراجع", "Undo"), () => { try{ localStorage.setItem("scene-brief-draft-undone", JSON.stringify(best)); sessionStorage.setItem("sb-skip-restore", "1"); }catch(e){} location.reload(); }), 400);
   }catch(e){}
 }
 setTimeout(bootRestore8, 0);
@@ -7520,6 +7544,31 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !byId("abou
 render();
 })();
 
+</script>
+<script id="js11">
+/* ===== fixes pass: header height var, tab arrows, toast ===== */
+(function(){
+const top = document.querySelector(".top"), tabs = byId("tabs"), L9 = byId("tabl9"), R9 = byId("tabr9");
+function hdr(){ try{ document.documentElement.style.setProperty("--hdr", Math.ceil(top.getBoundingClientRect().height) + "px"); }catch(e){} }
+function arrows(){ try{
+  const max = tabs.scrollWidth - tabs.clientWidth, rtl = getComputedStyle(tabs).direction === "rtl", pos = rtl ? max + tabs.scrollLeft : tabs.scrollLeft;
+  L9.classList.toggle("on", max > 4 && pos > 4); R9.classList.toggle("on", max > 4 && pos < max - 4);
+}catch(e){} }
+tabs.addEventListener("scroll", arrows, {passive:true});
+L9.addEventListener("click", () => tabs.scrollBy({left:-170, behavior:"smooth"}));
+R9.addEventListener("click", () => tabs.scrollBy({left:170, behavior:"smooth"}));
+window.addEventListener("resize", () => { hdr(); arrows(); });
+try{ new ResizeObserver(hdr).observe(top); }catch(e){}
+{ const _st = setTab; setTab = function(n){ _st(n); try{ const b = byId("tb-" + n); if(b && b.scrollIntoView) b.scrollIntoView({block:"nearest", inline:"center"}); }catch(e){} setTimeout(arrows, 350); }; }
+{ const _al = applyLang; applyLang = function(){ _al(); setTimeout(() => { hdr(); arrows(); }, 50); }; }
+hdr(); setTimeout(() => { hdr(); arrows(); }, 400);
+window.__toast9 = (msg, act, fn) => {
+  const old = byId("toast9"); if(old) old.remove();
+  const d = document.createElement("div"); d.id = "toast9"; d.className = "toast9"; d.setAttribute("role", "status");
+  d.innerHTML = "<span></span><button type='button'></button>"; d.firstChild.textContent = msg; d.lastChild.textContent = act;
+  d.lastChild.addEventListener("click", () => { d.remove(); fn(); }); document.body.appendChild(d); setTimeout(() => d.remove(), 9000);
+};
+})();
 </script>
 </body>
 </html>
