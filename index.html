@@ -2089,7 +2089,7 @@ window.addEventListener("beforeprint", syncPrint);
 
 /* ---------- copy brief as text ---------- */
 function briefText(){
-  const lines = [t("copyTitle") + t("sep") + t(mode === "video" ? "modeVideo" : "modePhoto"), t(source === "ai" ? "srcAi" : "srcSample"), ""];
+  const lines = [t("copyTitle") + t("sep") + t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto"), t(source === "ai" ? "srcAi" : "srcSample"), ""];
   FIELDS.filter(f => !f.video || mode === "video").forEach(f => lines.push(L(f.label) + ": " + fieldText(f)));
   lines.push("", t("copyPlan"), "");
   FIXTURES.forEach(f => {
@@ -3729,7 +3729,7 @@ async function exportPNG(){
       y += 4;
       y += para(lookTitle(), edge, y, CW, 36, 600, "#1b1d22", 46);
       y += 6;
-      y += para(t(source === "ai" ? "srcAi" : "srcSample") + t("sep") + t(mode === "video" ? "modeVideo" : "modePhoto"), edge, y, CW, 14, 500, source === "ai" ? "#2c7752" : "#8a4b10", 20);
+      y += para(t(source === "ai" ? "srcAi" : "srcSample") + t("sep") + t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto"), edge, y, CW, 14, 500, source === "ai" ? "#2c7752" : "#8a4b10", 20);
       y += 20;
       // photo and plan, side by side
       const phH = COL*3/4, plH = COL*pl.h/pl.w;
@@ -4005,7 +4005,7 @@ async function genShots(){
 byId("sl-gen").addEventListener("click", genShots);
 const shotCells = s => [sizeLabel(s.size), angleLabel(s.angle), s.lens || t("unknown"), moveLabel(s.movement), val(s.light) || t("unknown"), val(s.purpose) || t("unknown")];
 function shotsText(){
-  const lines = [t("slDoc") + t("sep") + t(mode === "video" ? "modeVideo" : "modePhoto"), shotSrc === "ai" ? t("srcAi") : source === "ai" ? t("srcDraft") : t("srcSample"), ""];
+  const lines = [t("slDoc") + t("sep") + t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto"), shotSrc === "ai" ? t("srcAi") : source === "ai" ? t("srcDraft") : t("srcSample"), ""];
   SHOTS.forEach((s, i) => {
     const c = shotCells(s);
     lines.push((i + 1) + ". " + c[0] + " | " + c[1] + " | " + c[2] + " | " + c[3]);
@@ -5197,7 +5197,7 @@ async function exportBriefPNG(){
     const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
     const items = [];
     const text = (s, size, weight, color, gap) => items.push({k:"t", s:String(s), font:weight + " " + size + "px " + SANS, size, color, gap:gap == null ? 8 : gap});
-    text(t("expTitle") + t("sep") + t(mode === "video" ? "modeVideo" : "modePhoto"), 40, 700, "#14161a", 6);
+    text(t("expTitle") + t("sep") + t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto"), 40, 700, "#14161a", 6);
     text(t(source === "ai" ? "srcAi" : "srcSample"), 20, 400, "#5c6370", 18);
     FIELDS.filter(f => !f.video || mode === "video").forEach(f => text(L(f.label) + ": " + fieldText(f), 24, 400, "#1b1d22", 8));
     items.push({k:"gap", h:14});
@@ -6853,7 +6853,7 @@ async function fdDocHTML(auto){
   const EN = lang === "en", S = fbSections(), photo = await photoData(), pal = lookPalette(), lk = linkedRefs().slice(0, 9);
   let planSrc = null; try{ planSrc = planImage().src; }catch(e){}
   const p = activeProject(), d = new Date().toLocaleDateString(EN ? "en-GB" : "ar-EG", {year:"numeric", month:"long", day:"numeric"});
-  const src = t(source === "ai" ? "srcAi" : "srcSample"), md = t(mode === "video" ? "modeVideo" : "modePhoto");
+  const src = t(source === "ai" ? "srcAi" : "srcSample"), md = t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto");
   const cover = `<div class="hero"><div><p class="cap">${esc(t("hPhoto"))}</p><div class="ph">${photo ? `<img src="${photo}" alt="">` : `<span>${esc(t("lkNoPhoto"))}</span>`}</div></div><div><p class="cap">${esc(t("hPlan"))}</p><div class="pl">${planSrc ? `<img src="${planSrc}" alt="">` : ""}</div></div></div>`;
   const pals = pal.length ? `<section class="fd-sec"><h3><span class="fd-n">★</span>${esc(t("lkPalette"))}</h3><div class="pal">${pal.map(h => `<div class="sw"><i style="background:${esc(h)}"></i><b>${esc(h)}</b></div>`).join("")}</div></section>` : "";
   const refs = lk.length ? `<section class="fd-sec"><h3><span class="fd-n">◎</span>${esc(t("hLinked"))}</h3><div class="refs">${lk.map(r => `<div class="rf"><img src="${esc(window.__thumb8(r))}" alt="" referrerpolicy="no-referrer"><b>${esc(clip(r.title, 70))}</b></div>`).join("")}</div></section>` : "";
@@ -6896,7 +6896,7 @@ async function exportBoard(){
     }catch(e){} return ""; };
     const fields = lookFieldIds().concat(["kit"]).map(id => { const f = FIELDS.find(x => x.id === id); if(!f) return null; let v = fieldText(f); if(!v || v === t("unknown")) v = gearFill(id); return [L(f.label), v]; }).filter(r => r && r[1] && String(r[1]).trim() && r[1] !== t("unknown"));
     const lights = FIXTURES.map(f => ({role:L(f.role), name:L(f.name), val:lookFixVal(f), col:ROLE_COL[f.role.en] || DIM}));
-    const pal = lookPalette(), proj = activeProject(), src = t(source === "ai" ? "srcAi" : "srcSample"), md = t(mode === "video" ? "modeVideo" : "modePhoto");
+    const pal = lookPalette(), proj = activeProject(), src = t(source === "ai" ? "srcAi" : "srcSample"), md = t(window.__bmode9() === "video" ? "modeVideo" : "modePhoto");
     const dstr = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-EG", {year:"numeric", month:"long", day:"numeric"});
     const draw = (c, dry, H) => {
       c.direction = rtl ? "rtl" : "ltr"; c.textBaseline = "alphabetic";
@@ -7561,6 +7561,11 @@ try{ new ResizeObserver(hdr).observe(top); }catch(e){}
 { const _st = setTab; setTab = function(n){ _st(n); try{ const b = byId("tb-" + n); if(b && b.scrollIntoView) b.scrollIntoView({block:"nearest", inline:"center"}); }catch(e){} setTimeout(arrows, 350); }; }
 { const _al = applyLang; applyLang = function(){ _al(); setTimeout(() => { hdr(); arrows(); }, 50); }; }
 hdr(); setTimeout(() => { hdr(); arrows(); }, 400);
+let BMODE = null;
+window.__bmode9 = () => (source === "ai" && BMODE) ? BMODE : mode;
+{ const _ae = window.__applyExtras8; window.__applyExtras8 = function(p){ BMODE = mode; if(_ae) _ae(p); }; }
+{ const _cs = captureScene; captureScene = function(){ const x = _cs(); try{ x.bmode = BMODE; }catch(e){} return x; }; }
+{ const _rs = restoreScene; restoreScene = function(x){ _rs(x); try{ BMODE = x && (x.bmode === "photo" || x.bmode === "video") ? x.bmode : (x && x.src === "ai" ? (x.mode === "video" ? "video" : "photo") : null); }catch(e){} }; }
 window.__toast9 = (msg, act, fn) => {
   const old = byId("toast9"); if(old) old.remove();
   const d = document.createElement("div"); d.id = "toast9"; d.className = "toast9"; d.setAttribute("role", "status");
