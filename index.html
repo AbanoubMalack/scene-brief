@@ -274,6 +274,7 @@ html #p-sheet,html #msg,html #tab-brief .card,html .sheet{scroll-margin-top:calc
 .legend svg{flex:none;width:36px;height:36px;direction:ltr;background:var(--bg);border-radius:var(--r-input);border:1px solid var(--line)}
 .legend .pcone{fill-opacity:.16}
 .legend b{color:var(--text);font-weight:600}
+.g9l{list-style:none;margin:0;padding:0;display:grid;gap:10px}.g9r{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:var(--r-input);background:var(--bg)}.g9m{display:grid;gap:3px;min-width:0}.g9b{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#0e1013;font:700 13px var(--mono,monospace)}.g9s{color:var(--text-dim);font-size:13px}.g9k{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.g9p{font:500 12px var(--mono,monospace);padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--text)}.g9t{margin-top:10px}
 
 /* borrow-from-reference picker */
 .pickset{border:0;padding:0;margin:var(--s4) 0 0;min-width:0}
@@ -1051,6 +1052,7 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
         <div id="plan"></div>
         <ul class="legend" id="legend"></ul>
       </section>
+      <section class="card a-plan" id="p-gear9" aria-labelledby="h-gear9"><h2 id="h-gear9">قايمة المعدات</h2><div id="gear9"></div></section>
     </main>
     <footer class="credits note" id="credits" data-i18n="credits"></footer>
     <div class="copy9" id="copyright9"></div>
@@ -1667,9 +1669,9 @@ let PATH    = [                                                // video: camera 
 let LINKED  = [];                                           // reference ids the current brief was built from
 
 /* ---------- geometry helpers ---------- */
-const PAD = 26, R = 12, LH = 14;
+const PAD = 52, R = 12, LH = 14;
 let S = 72, VW = 400, VH = 400;
-const setScale = () => { S = 360/Math.max(ROOM.w, ROOM.d); VW = ROOM.w*S + PAD*2; VH = ROOM.d*S + PAD*2; };
+const setScale = () => { S = 400/Math.max(ROOM.w, ROOM.d); VW = ROOM.w*S + PAD*2; VH = ROOM.d*S + PAD*2; };
 const px = x => PAD + x*S;
 const py = y => PAD + (ROOM.d - y)*S;
 const r1 = v => Math.round(v*10)/10;
@@ -5473,7 +5475,7 @@ byId("catalog-grid").addEventListener("click",async e=>{const b=e.target.closest
 const planHost=byId("plan");let planDrag=null;
 byId("plan-edit-toggle").addEventListener("click",()=>{const on=!planHost.classList.contains("plan-edit-on");planHost.classList.toggle("plan-edit-on",on);byId("plan-edit-toggle").textContent=on?"إيقاف تحريك العناصر":"تفعيل تحريك العناصر";});
 planHost.addEventListener("pointerdown",e=>{const h=e.target.closest(".edit-handle");if(!h||!planHost.classList.contains("plan-edit-on"))return;planDrag={type:h.dataset.edit,index:+h.dataset.index};e.preventDefault();});
-window.addEventListener("pointermove",e=>{if(!planDrag)return;if(planDrag.type==="camrot"){const svg2=planHost.querySelector("svg");if(!svg2)return;const pt2=svg2.createSVGPoint();pt2.x=e.clientX;pt2.y=e.clientY;const q2=pt2.matrixTransform(svg2.getScreenCTM().inverse());const rx2=Math.max(.1,Math.min(ROOM.w-.1,(q2.x-PAD)/S)),ry2=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q2.y-PAD)/S));const cc2=CAMERAS[planDrag.index||0];if(cc2&&Math.hypot(rx2-cc2.x,ry2-cc2.y)>=.4){cc2.aim={x:rx2,y:ry2};buildPlan();buildSummary();renderShots();}return;}const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERAS[planDrag.index||0]:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
+window.addEventListener("pointermove",e=>{if(!planDrag)return;if(planDrag.type==="fixrot"){const sv3=planHost.querySelector("svg");if(!sv3)return;const p3=sv3.createSVGPoint();p3.x=e.clientX;p3.y=e.clientY;const q3=p3.matrixTransform(sv3.getScreenCTM().inverse());const f3=FIXTURES[planDrag.index];if(f3){const ax=Math.max(.1,Math.min(ROOM.w-.1,(q3.x-PAD)/S)),ay=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q3.y-PAD)/S));if(Math.hypot(ax-f3.x,ay-f3.y)>=.3){f3.aim={x:ax,y:ay};buildPlan();buildSummary();}}return;}if(planDrag.type==="camrot"){const svg2=planHost.querySelector("svg");if(!svg2)return;const pt2=svg2.createSVGPoint();pt2.x=e.clientX;pt2.y=e.clientY;const q2=pt2.matrixTransform(svg2.getScreenCTM().inverse());const rx2=Math.max(.1,Math.min(ROOM.w-.1,(q2.x-PAD)/S)),ry2=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q2.y-PAD)/S));const cc2=CAMERAS[planDrag.index||0];if(cc2&&Math.hypot(rx2-cc2.x,ry2-cc2.y)>=.4){cc2.aim={x:rx2,y:ry2};buildPlan();buildSummary();renderShots();}return;}const svg=planHost.querySelector("svg");if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.max(.1,Math.min(ROOM.w-.1,(q.x-PAD)/S)),y=Math.max(.1,Math.min(ROOM.d-.1,ROOM.d-(q.y-PAD)/S));const o=planDrag.type==="camera"?CAMERAS[planDrag.index||0]:planDrag.type==="subject"?SUBJECT:FIXTURES[planDrag.index];if(o){const dx=x-o.x,dy=y-o.y;o.x=x;o.y=y;if(planDrag.type==="subject"){FIXTURES.forEach(f=>{if(f.aim){f.aim.x=Math.max(.1,Math.min(ROOM.w-.1,f.aim.x+dx));f.aim.y=Math.max(.1,Math.min(ROOM.d-.1,f.aim.y+dy));}});if(CAMERA.aim){CAMERA.aim.x=Math.max(.1,Math.min(ROOM.w-.1,CAMERA.aim.x+dx));CAMERA.aim.y=Math.max(.1,Math.min(ROOM.d-.1,CAMERA.aim.y+dy));}}buildPlan();}});
 const planDragEnd=()=>{if(planDrag){planDrag=null;briefVer++;buildPlan();buildSummary();if(shotSrc==="draft"){SHOTS=draftShots();shotVer=briefVer;}renderShots();autoDraft();}};
 window.addEventListener("pointerup",planDragEnd);window.addEventListener("pointercancel",planDragEnd);
 renderProjects();renderCatalog();
@@ -6920,18 +6922,19 @@ async function exportBoard(){
       const meta = [proj && proj.name, md, src, dstr].filter(Boolean); let mx = 0;
       meta.forEach(m => { c.font = "500 14px " + SANS; const mw = Math.ceil(c.measureText(m).width) + 26; if(mx + mw > CW){ return; } if(!dry){ c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = 1; rrect(c, L0(P + mx, mw) + .5, y + .5, mw - 1, 30, 15); c.stroke(); c.fillStyle = "#e9e6dd"; c.textAlign = "center"; c.font = "500 14px " + SANS; c.fillText(m, L0(P + mx, mw) + mw / 2, y + 20); } mx += mw + 10; });
       y = bh + 28;
-      // hero: photo + plan
-      const g = 20, wp = Math.round(CW * .58) - g / 2, wq = CW - wp - g, hh = Math.round(wp * .62);
-      if(!dry){
-        c.save(); rrect(c, L0(P, wp), y, wp, hh, 18); c.clip(); c.fillStyle = "#ece8de"; c.fillRect(L0(P, wp), y, wp, hh);
-        if(photo){ const s = Math.max(wp / photo.naturalWidth, hh / photo.naturalHeight), sw = wp / s, sh = hh / s; c.drawImage(photo, (photo.naturalWidth - sw) / 2, (photo.naturalHeight - sh) / 2, sw, sh, L0(P, wp), y, wp, hh); }
-        c.restore();
-        c.strokeStyle = LINE; c.lineWidth = 1.5; rrect(c, L0(P, wp) + .5, y + .5, wp - 1, hh - 1, 18); c.stroke();
-        c.fillStyle = "#fff"; rrect(c, L0(P + wp + g, wq), y, wq, hh, 18); c.fill(); c.strokeStyle = LINE; rrect(c, L0(P + wp + g, wq) + .5, y + .5, wq - 1, hh - 1, 18); c.stroke();
-        if(plan){ const s = Math.min((wq - 24) / plan.naturalWidth, (hh - 24) / plan.naturalHeight), pw = plan.naturalWidth * s, ph = plan.naturalHeight * s; c.drawImage(plan, L0(P + wp + g, wq) + (wq - pw) / 2, y + (hh - ph) / 2, pw, ph); }
+      // hero: photo (when there is one), then the full-width lighting plan
+      if(photo){
+        const hp = Math.round(CW * .4);
+        if(!dry){ c.save(); rrect(c, L0(P, CW), y, CW, hp, 18); c.clip(); c.fillStyle = "#ece8de"; c.fillRect(L0(P, CW), y, CW, hp);
+          const s = Math.max(CW / photo.naturalWidth, hp / photo.naturalHeight), sw = CW / s, sh = hp / s; c.drawImage(photo, (photo.naturalWidth - sw) / 2, (photo.naturalHeight - sh) / 2, sw, sh, L0(P, CW), y, CW, hp); c.restore();
+          c.strokeStyle = LINE; c.lineWidth = 1.5; rrect(c, L0(P, CW) + .5, y + .5, CW - 1, hp - 1, 18); c.stroke(); }
+        y += hp + 26;
       }
-      if(!photo) txt(t("lkNoPhoto"), P + 24, y + hh / 2 - 10, wp - 48, 16, 400, DIM, 22, SANS, 2, true);
-      y += hh + 34;
+      if(plan){
+        const s = Math.min((CW - 24) / plan.naturalWidth, 880 / plan.naturalHeight), pw = plan.naturalWidth * s, ph = plan.naturalHeight * s;
+        if(!dry){ c.fillStyle = "#fff"; rrect(c, L0(P, CW), y, CW, ph + 24, 18); c.fill(); c.strokeStyle = LINE; c.lineWidth = 1.5; rrect(c, L0(P, CW) + .5, y + .5, CW - 1, ph + 23, 18); c.stroke(); c.drawImage(plan, L0(P, CW) + (CW - pw) / 2, y + 12, pw, ph); }
+        y += ph + 24 + 34;
+      }
       let hn = 0;
       const head = s => {
         const badge = String(++hn).padStart(2, "0"); if(!dry){ c.fillStyle = ACC; rrect(c, L0(P, 34), y + 2, 34, 26, 7); c.fill(); c.fillStyle = "#fff"; c.font = "600 13px " + MONO; c.textAlign = "center"; c.fillText(badge, L0(P, 34) + 17, y + 20); }
@@ -6939,6 +6942,15 @@ async function exportBoard(){
         if(!dry){ c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(P, y + 40); c.lineTo(W - P, y + 40); c.stroke(); }
         y += 56;
       };
+      try{ const G = window.__gear9 && window.__gear9(); if(G && (G.rows.length || G.cams.length)){
+        head(lang === "en" ? "Gear list" : "قايمة المعدات");
+        G.rows.forEach(r => { const wt = r.w != null ? r.w + " W" : r.ws != null ? r.ws + " Ws" : "";
+          y += txt(L(r.letter) + " · " + L(r.role) + " · \u2068" + L(r.name) + "\u2069" + (r.lib ? "" : " (" + (lang === "en" ? "suggestion" : "اقتراح") + ")"), P, y, CW, 17, 600, INK, 24);
+          y += txt("\u2066" + [wt || "— W", r.cct != null ? Math.round(r.cct) + " K" : "", "h " + (r.h != null ? r.h.toFixed(1) : "?") + " m", r.dist.toFixed(1) + " m"].filter(Boolean).join("  ·  ") + "\u2069", P, y, CW, 15, 400, DIM, 22, MONO) + 10; });
+        G.cams.forEach(cm => { y += txt((lang === "en" ? "Camera " : "كاميرا ") + cm.id + " · " + (cm.name ? "\u2066" + cm.name + "\u2069 · " : "") + "\u2066" + Math.round(cm.fov) + "°\u2069", P, y, CW, 17, 600, INK, 24) + 8; });
+        if(G.totalW) y += txt((lang === "en" ? "Total ≈ " : "الإجمالي ≈ ") + "\u2066" + G.totalW + " W ≈ " + (G.totalW / 220).toFixed(1) + " A @ 220 V" + "\u2069", P, y, CW, 15, 600, INK, 22) + 6;
+        y += txt(lang === "en" ? "Power = manufacturers' published maximum draw. Verify on set." : "القدرات من مواصفات الشركات (أقصى سحب). راجعها في اللوكيشن.", P, y, CW, 13, 400, DIM, 20) + 24;
+      } }catch(e){}
       if(pal.length){
         head(t("lkPalette"));
         const n = Math.min(pal.length, 8), gp = 14, sw = Math.floor((CW - gp * (n - 1)) / n);
@@ -7573,6 +7585,301 @@ window.__toast9 = (msg, act, fn) => {
   d.lastChild.addEventListener("click", () => { d.remove(); fn(); }); document.body.appendChild(d); setTimeout(() => d.remove(), 9000);
 };
 })();
+</script>
+<script id="js12">
+/* ===== lighting diagram: our own plan drawing (walls, fixtures, beams, floor projection, labels), generated from the analysis, same coordinates and drag handles as before ===== */
+(function(){
+/* published maximum power draw in watts (manufacturer spec pages) and beam angle where the maker gives one; flash heads are watt-seconds */
+const SPEC = {
+  "ap-300dii":{w:350}, "ap-600dpro":{w:720}, "ap-300x":{w:350}, "am-200x":{w:229}, "am-100x":{w:113}, "am-60x":{w:78},
+  "am-f22c":{w:240, beam:45}, "am-p60c":{w:78, beam:45}, "ap-mc":{w:5}, "ap-b7c":{w:12}, "am-t4c":{w:50},
+  "gx-sl200iii":{w:215}, "gx-ml60":{w:60}, "gx-tl60":{w:18}, "gx-ad200pro":{ws:200}, "gx-ad600pro":{ws:600},
+  "nl-forza60ii":{w:72}, "nl-forza300ii":{w:350}, "nl-pavotube15c":{w:30}, "nl-pavotube30c":{w:60}
+};
+const RC9 = {Key:"#e8a33d", Fill:"#4f8fd6", Back:"#9a6fd1", Practical:"#3fa37a"};
+const SPREAD = {fresnel:34, cob:55, panel:90, softbox:100, tube:150, window:100, bounce:120, flash:60, practical:0, flag:0};
+const TYPE_AR = {window:"شباك", bounce:"عاكس", flag:"فلاج", practical:"لمبة ظاهرة", tube:"أنبوب", softbox:"سوفت بوكس", fresnel:"سبوت", panel:"لوح LED", cob:"COB"};
+const TYPE_EN = {window:"Window", bounce:"Bounce", flag:"Flag", practical:"Practical", tube:"Tube", softbox:"Softbox", fresnel:"Spot", panel:"LED panel", cob:"COB"};
+
+function fxType(f){
+  const s = ((f.name && (f.name.en + " " + f.name.ar)) + " " + (f.role && (f.role.en + " " + f.role.ar))).toLowerCase();
+  if(/bounce|reflector|foam|white card|بونس|كارت|عاكس|ريفلكتور/.test(s)) return "bounce";
+  if(/\bflag\b|negative|\bneg\b|cutter|فلاج|نيجاتيف|قاطع/.test(s)) return "flag";
+  if(/window|شباك|نافذ/.test(s) && !/led|panel|لوح|lamp outside|hmi/.test(s)) return "window";
+  if(/practical|lamp|bulb|lantern|candle|string|أباجور|اباجور|لمب|شمع|لمبة|فانوس/.test(s)) return "practical";
+  if(/tube|أنبوب|انبوب/.test(s)) return "tube";
+  if(/softbox|soft box|dome|diffus|silk|سوفت|دوم|ديفيوز/.test(s)) return "softbox";
+  if(/fresnel|spot|فرزنل|سبوت|beam|projector/.test(s)) return "fresnel";
+  return "panel";
+}
+function libType(p){ return {cob:"fresnel", panel:"panel", bulb:"practical", tube:"tube", softbox:"softbox", lantern:"practical", flash:"fresnel"}[p.t] || "panel"; }
+const needsLamp = (ty, f) => ty === "panel" || ty === "softbox" || ty === "fresnel" || ty === "tube" || (ty === "window" && /led|panel|لوح/i.test((f.name.en || "") + (f.name.ar || "")));
+const roleRank = f => { const r = (f.role.en || "").toLowerCase(); return r.indexOf("key") === 0 ? 0 : r.indexOf("back") === 0 || r.indexOf("rim") === 0 || r.indexOf("hair") === 0 ? 1 : r.indexOf("fill") === 0 ? 2 : 3; };
+const watts = p => { const s = SPEC[p.id]; return s && s.w != null ? s.w : null; };
+
+/* fixtures from the user's own library picks first; where nothing is ticked, the model's suggestion stays */
+function assign(){
+  let picks = []; try{ picks = glPicked("lights").slice(); }catch(e){}
+  const used = new Set(), out = FIXTURES.map(() => null);
+  const types = FIXTURES.map(f => fxType(f));
+  /* a pick named in the model's text wins */
+  FIXTURES.forEach((f, i) => { const nm = ((f.name.en || "") + " " + (f.model || "")).toLowerCase(); const p = picks.find(q => !used.has(q.id) && nm.indexOf(shortName(q.n).toLowerCase()) >= 0); if(p){ used.add(p.id); out[i] = p; } });
+  /* practicals take a bulb or lantern */
+  FIXTURES.forEach((f, i) => { if(out[i] || types[i] !== "practical") return; const p = picks.find(q => !used.has(q.id) && (q.t === "bulb" || q.t === "lantern")); if(p){ used.add(p.id); out[i] = p; } });
+  /* the rest by role, strongest light to the key */
+  const pool = picks.filter(q => !used.has(q.id) && q.t !== "bulb" && q.t !== "lantern").sort((a, b) => (watts(b) || 0) - (watts(a) || 0));
+  FIXTURES.map((f, i) => i).filter(i => !out[i] && needsLamp(types[i], FIXTURES[i])).sort((a, b) => roleRank(FIXTURES[a]) - roleRank(FIXTURES[b])).forEach(i => {
+    let k = types[i] === "tube" ? pool.findIndex(q => q.t === "tube") : -1;
+    if(k < 0) k = pool.findIndex(q => q.t !== "tube"); if(k < 0) k = 0;
+    if(pool.length){ const p = pool.splice(k, 1)[0]; used.add(p.id); out[i] = p; }
+  });
+  return {types, picks:out};
+}
+const camTxt = c => [c.body8, c.lens8].filter(Boolean).map(x => shortName(x)).join(" + ");
+const shortTxt = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
+
+function gear9(){
+  const A = assign(), rows = [];
+  FIXTURES.forEach((f, i) => {
+    const p = A.picks[i], ty = p ? libType(p) : A.types[i], sp = p ? SPEC[p.id] : null;
+    const dx = f.x - SUBJECT.x, dy = f.y - SUBJECT.y;
+    rows.push({i, role:f.role, letter:f.letter, type:ty, lib:!!p, name:p ? {en:shortName(p.n), ar:shortName(p.n)} : f.name, w:p ? watts(p) : null, ws:sp && sp.ws != null ? sp.ws : null,
+      cct:f.cct, h:f.h, dist:Math.hypot(dx, dy), src:p ? p.s : null, beam:sp && sp.beam ? sp.beam : null});
+  });
+  let tw_ = 0, unk = 0; rows.forEach(r => { if(r.w != null) tw_ += r.w; else if(r.type !== "bounce" && r.type !== "flag" && r.type !== "window" && r.ws == null) unk++; });
+  const cams = CAMERAS.map(c => ({id:c.id, name:camTxt(c), fov:c.fov, role:c.role}));
+  let mods = []; try{ mods = glPicked("mods").map(m => shortName(m.n)); }catch(e){}
+  return {rows, cams, totalW:tw_, unknown:unk, mods};
+}
+window.__gear9 = gear9;
+const typeName = ty => T2(TYPE_AR[ty] || ty, TYPE_EN[ty] || ty);
+const wTxt = r => r.w != null ? r.w + " W" : r.ws != null ? r.ws + " Ws" : "";
+
+/* ---- drawing ---- */
+function cctCol(k){ if(k == null) k = 5000; k = Math.max(2500, Math.min(6800, k)); const u = (k - 2500) / 4300, a = [255, 168, 78], b = [255, 244, 224], c = [190, 220, 255]; const m = u < .5 ? [a, b, u * 2] : [b, c, (u - .5) * 2]; const q = (i) => Math.round(m[0][i] + (m[1][i] - m[0][i]) * m[2]); return "rgb(" + q(0) + "," + q(1) + "," + q(2) + ")"; }
+function rayHit(x, y, a){            /* where a ray from (x,y) at angle a meets the room rectangle (screen coords) */
+  const x0 = px(0), x1 = px(ROOM.w), y0 = py(ROOM.d), y1 = py(0), dx = Math.cos(a), dy = Math.sin(a); let best = 1e9, wall = null;
+  [[dx > 1e-6 ? (x1 - x) / dx : 1e9, "r"], [dx < -1e-6 ? (x0 - x) / dx : 1e9, "l"], [dy > 1e-6 ? (y1 - y) / dy : 1e9, "b"], [dy < -1e-6 ? (y0 - y) / dy : 1e9, "t"]].forEach(c => { if(c[0] > 0 && c[0] < best){ best = c[0]; wall = c[1]; } });
+  return {d:best, x:x + dx * best, y:y + dy * best, wall};
+}
+function icon(ty, x, y, a, col, dark){
+  const ink = dark ? "#0e1013" : "#fff", ring = col;
+  const g0 = `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(a * 180 / Math.PI)})">`;
+  if(ty === "practical") return g0 + `<circle r="9" fill="${ring}" fill-opacity=".95"/><circle r="9" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width="1"/><path d="M-3.5 1.5a4.2 4.2 0 1 1 7 0c-1 1-1.2 2-1.2 3h-4.6c0-1-.2-2-1.2-3z" fill="${ink}" fill-opacity=".85"/></g>`;
+  if(ty === "bounce") return g0 + `<rect x="-3" y="-13" width="6" height="26" rx="1.5" fill="${dark ? "#f3efe4" : "#fff"}" stroke="${ring}" stroke-width="2"/><path d="M-3 -9v18" stroke="${ring}" stroke-opacity=".6"/></g>`;
+  if(ty === "flag") return g0 + `<rect x="-2.5" y="-13" width="5" height="26" rx="1" fill="#1b1d22" stroke="${dark ? "#aab2bf" : "#555"}" stroke-width="1.5"/></g>`;
+  if(ty === "window") return g0 + `<rect x="-5" y="-12" width="10" height="24" rx="2" fill="${ring}" fill-opacity=".9"/><path d="M-5 0h10M0 -12v24" stroke="${ink}" stroke-opacity=".55"/></g>`;
+  if(ty === "tube") return g0 + `<rect x="-3.5" y="-15" width="7" height="30" rx="3.5" fill="${ring}"/><rect x="-1.2" y="-12" width="2.4" height="24" rx="1.2" fill="#fff" fill-opacity=".85"/></g>`;
+  if(ty === "softbox") return g0 + `<path d="M-6 -6 L2 -13 V13 L-6 6Z" fill="${dark ? "#2b3038" : "#d9d5c8"}" stroke="${ring}" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="-13" width="5" height="26" rx="1.5" fill="${ring}"/></g>`;
+  if(ty === "fresnel") return g0 + `<rect x="-9" y="-6" width="9" height="12" rx="2" fill="${dark ? "#2b3038" : "#cfcabb"}" stroke="${ring}" stroke-width="1.4"/><path d="M0 -6 L7 -11 V11 L0 6Z" fill="${ring}"/><path d="M-6 -6v-4M-6 6v4" stroke="${ring}" stroke-width="1.4"/></g>`;
+  return g0 + `<rect x="-5" y="-13" width="10" height="26" rx="2" fill="${dark ? "#2b3038" : "#d9d5c8"}" stroke="${ring}" stroke-width="1.6"/><rect x="0" y="-11" width="4" height="22" rx="1" fill="${ring}"/></g>`;
+}
+function camIcon9(x, y, a, col){
+  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(a * 180 / Math.PI + 90)})"><rect x="-8" y="-6" width="16" height="13" rx="3" fill="#0f1216" stroke="${col}" stroke-width="1.8"/><path d="M-4.5 -6 L-6 -11 H6 L4.5 -6" fill="#0f1216" stroke="${col}" stroke-width="1.5" stroke-linejoin="round" transform="scale(1 -1) translate(0 -1)"/><circle cx="0" cy="1" r="3.6" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="1.4"/><path d="M-4 -11 L0 -17 L4 -11Z" fill="${col}"/></g>`;
+}
+function person9(x, y, a, dark){
+  const body = dark ? "#f1f3f6" : "#2b2e35", head = dark ? "#ffffff" : "#4a4e57", edge = dark ? "#0e1013" : "#fff";
+  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(a * 180 / Math.PI - 90)})"><ellipse cx="0" cy="3" rx="15" ry="8.5" fill="${body}" stroke="${edge}" stroke-width="1.5"/><circle cx="0" cy="0" r="6.5" fill="${head}" stroke="${edge}" stroke-width="1.5"/><path d="M0 -9.5 L3 -6.3 H-3Z" fill="#e8a33d" stroke="${edge}" stroke-width=".8"/></g>`;
+}
+
+function build9(elId, pid){
+  const host = byId(elId); if(!host) return;
+  setScale();
+  const dark = elId !== "look-plan", pm = pathOn(), mk = pm ? pathMarkers() : null;
+  const C = dark ? {bg:"#0f1216", floor:"#171b21", grid:"#262c35", wall:"#98a2b3", wallIn:"#cdd3dd", ink:"#e8ebf0", dim:"#8f99a8", chip:"#1d222a", chipLine:"#343b47", glass:"#7ec3ee"} : {bg:"#fbfaf7", floor:"#f0ede4", grid:"#dcd7ca", wall:"#2c2f36", wallIn:"#14161a", ink:"#1b1d22", dim:"#6b7280", chip:"#ffffff", chipLine:"#d6d1c4", glass:"#3f8fcb"};
+  const W8 = 9, x0 = px(0), x1 = px(ROOM.w), y0 = py(ROOM.d), y1 = py(0), cx = (x0 + x1) / 2;
+  const A = assign(), sub = {x:px(SUBJECT.x), y:py(SUBJECT.y)};
+  const FF = 'font-family="IBM Plex Sans Arabic,IBM Plex Sans,Segoe UI,Tahoma,Arial,sans-serif"', MM = 'font-family="IBM Plex Mono,Consolas,monospace"';
+  let g = `<rect x="0" y="0" width="${r1(VW)}" height="${r1(VH)}" fill="${C.bg}"/>`;
+  g += `<defs><clipPath id="${pid}-rm"><rect x="${r1(x0)}" y="${r1(y0)}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}"/></clipPath><filter id="${pid}-bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  /* floor, grid, scale */
+  g += `<rect x="${r1(x0)}" y="${r1(y0)}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}" fill="${C.floor}"/>`;
+  const step = Math.max(ROOM.w, ROOM.d) > 24 ? 5 : Math.max(ROOM.w, ROOM.d) > 12 ? 2 : 1;
+  for(let i = 0; i <= ROOM.w + 1e-6; i += step) g += `<line x1="${r1(px(i))}" y1="${r1(y0)}" x2="${r1(px(i))}" y2="${r1(y1)}" stroke="${C.grid}" stroke-width="1"/>`;
+  for(let j = 0; j <= ROOM.d + 1e-6; j += step) g += `<line x1="${r1(x0)}" y1="${r1(py(j))}" x2="${r1(x1)}" y2="${r1(py(j))}" stroke="${C.grid}" stroke-width="1"/>`;
+  /* walls: a solid band around the room, an opening where the window is */
+  g += `<path fill-rule="evenodd" fill="${C.wall}" d="M${r1(x0 - W8)} ${r1(y0 - W8)}H${r1(x1 + W8)}V${r1(y1 + W8)}H${r1(x0 - W8)}Z M${r1(x0)} ${r1(y0)}V${r1(y1)}H${r1(x1)}V${r1(y0)}Z"/>`;
+  g += `<rect x="${r1(x0)}" y="${r1(y0)}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}" fill="none" stroke="${C.wallIn}" stroke-width="1.2"/>`;
+  let win = null;
+  if(WINDOW){
+    const a = WINDOW.from, b = WINDOW.to, wl = WINDOW.wall;
+    win = wl === "back" ? {x:px(a), y:y0 - W8, w:px(b) - px(a), h:W8, nx:0, ny:1, mid:{x:(px(a) + px(b)) / 2, y:y0}}
+      : wl === "left" ? {x:x0 - W8, y:py(b), w:W8, h:py(a) - py(b), nx:1, ny:0, mid:{x:x0, y:(py(a) + py(b)) / 2}}
+      : {x:x1, y:py(b), w:W8, h:py(a) - py(b), nx:-1, ny:0, mid:{x:x1, y:(py(a) + py(b)) / 2}};
+    g += `<rect x="${r1(win.x)}" y="${r1(win.y)}" width="${r1(win.w)}" height="${r1(win.h)}" fill="${C.bg}"/>`;
+    const gl = wl === "back" ? `M${r1(win.x)} ${r1(y0 - W8 / 2)}H${r1(win.x + win.w)}` : `M${r1(win.x + W8 / 2)} ${r1(win.y)}V${r1(win.y + win.h)}`;
+    g += `<path d="${gl}" stroke="${C.glass}" stroke-width="3.5" stroke-linecap="butt"/><path d="${wl === "back" ? `M${r1(win.x)} ${r1(y0 - W8 + 1)}H${r1(win.x + win.w)}M${r1(win.x)} ${r1(y0 - 1)}H${r1(win.x + win.w)}` : `M${r1(win.x + 1)} ${r1(win.y)}V${r1(win.y + win.h)}M${r1(win.x + W8 - 1)} ${r1(win.y)}V${r1(win.y + win.h)}`}" stroke="${C.wallIn}" stroke-width="1"/>`;
+  }
+  /* daylight through the window when no fixture stands for it */
+  const winCovered = win && FIXTURES.some((f, i) => A.types[i] === "window" || (WINDOW.wall === "back" ? Math.abs(f.y - ROOM.d) < .7 && f.x >= WINDOW.from - .3 && f.x <= WINDOW.to + .3 : WINDOW.wall === "left" ? f.x < .7 && f.y >= WINDOW.from - .3 && f.y <= WINDOW.to + .3 : Math.abs(f.x - ROOM.w) < .7 && f.y >= WINDOW.from - .3 && f.y <= WINDOW.to + .3));
+  g += `<g clip-path="url(#${pid}-rm)">`;
+  if(win && !winCovered){
+    const len = Math.max(ROOM.w, ROOM.d) * S * .62, sp = len * .22, nx = win.nx, ny = win.ny, tx = -ny, ty = nx, m = win.mid, aw = (win.w + win.h - W8) / 2;
+    const p = [[m.x + tx * aw / 2, m.y + ty * aw / 2], [m.x - tx * aw / 2, m.y - ty * aw / 2], [m.x - tx * (aw / 2 + sp) + nx * len, m.y - ty * (aw / 2 + sp) + ny * len], [m.x + tx * (aw / 2 + sp) + nx * len, m.y + ty * (aw / 2 + sp) + ny * len]];
+    g += `<linearGradient id="${pid}-dl" gradientUnits="userSpaceOnUse" x1="${r1(m.x)}" y1="${r1(m.y)}" x2="${r1(m.x + nx * len)}" y2="${r1(m.y + ny * len)}"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".5"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient><polygon points="${p.map(q => r1(q[0]) + "," + r1(q[1])).join(" ")}" fill="url(#${pid}-dl)"/>`;
+  }
+  /* each fixture: beam, floor patch, wall wash */
+  const fxs = FIXTURES.map((f, i) => {
+    const ty = A.types[i], lp = A.picks[i], lt = lp ? libType(lp) : ty, sp = lp ? SPEC[lp.id] : null;
+    const fx = px(f.x), fy = py(f.y), aim = f.aim || SUBJECT, tx = px(aim.x), ty2 = py(aim.y);
+    const ang = Math.atan2(ty2 - fy, tx - fx), D = Math.hypot(tx - fx, ty2 - fy) || 1;
+    const spread = sp && sp.beam ? sp.beam : (lt === "practical" ? 0 : SPREAD[lt] != null ? SPREAD[lt] : 90);
+    const col = cctCol(f.cct);
+    return {f, i, ty:lt, fx, fy, tx, ty2, ang, D, spread, col, lib:!!lp};
+  });
+  fxs.forEach(o => {
+    const f = o.f, id = pid + "-b" + o.i;
+    if(o.ty === "flag") return;
+    if(o.spread === 0){          /* practicals and lanterns glow all round */
+      const rr = Math.min(1.5, Math.max(.8, ROOM.w * .22)) * S;
+      g += `<radialGradient id="${id}" cx="${r1(o.fx)}" cy="${r1(o.fy)}" r="${r1(rr)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${o.col}" stop-opacity=".62"/><stop offset="1" stop-color="${o.col}" stop-opacity="0"/></radialGradient><circle cx="${r1(o.fx)}" cy="${r1(o.fy)}" r="${r1(rr)}" fill="url(#${id})"/>`;
+      return;
+    }
+    const half = o.spread / 2 * Math.PI / 180, reach = Math.min(o.D * 1.55 + .6 * S, Math.hypot(x1 - x0, y1 - y0) * 1.1);
+    const pts = [[o.fx, o.fy], [o.fx + Math.cos(o.ang - half) * reach, o.fy + Math.sin(o.ang - half) * reach], [o.fx + Math.cos(o.ang) * reach * 1.02, o.fy + Math.sin(o.ang) * reach * 1.02], [o.fx + Math.cos(o.ang + half) * reach, o.fy + Math.sin(o.ang + half) * reach]];
+    const e1 = o.fx + Math.cos(o.ang) * reach, e2 = o.fy + Math.sin(o.ang) * reach;
+    g += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${r1(o.fx)}" y1="${r1(o.fy)}" x2="${r1(e1)}" y2="${r1(e2)}"><stop offset="0" stop-color="${o.col}" stop-opacity=".66"/><stop offset=".6" stop-color="${o.col}" stop-opacity=".2"/><stop offset="1" stop-color="${o.col}" stop-opacity=".03"/></linearGradient>`;
+    g += `<polygon points="${pts.map(q => r1(q[0]) + "," + r1(q[1])).join(" ")}" fill="url(#${id})"/>`;
+    g += `<path d="M${r1(pts[0][0])} ${r1(pts[0][1])}L${r1(pts[1][0])} ${r1(pts[1][1])}M${r1(pts[0][0])} ${r1(pts[0][1])}L${r1(pts[3][0])} ${r1(pts[3][1])}" stroke="${o.col}" stroke-opacity=".55" stroke-width="1" stroke-dasharray="3 3" fill="none"/>`;
+    /* floor projection: the patch the beam makes where it meets the subject */
+    const wd = Math.max(.5 * S, Math.min(2.6 * S, 2 * o.D * Math.tan(half))), rx = wd / 2;
+    g += `<ellipse cx="${r1(o.tx)}" cy="${r1(o.ty2)}" rx="${r1(rx)}" ry="${r1(rx * .5)}" transform="rotate(${r1(o.ang * 180 / Math.PI + 90)} ${r1(o.tx)} ${r1(o.ty2)})" fill="${o.col}" fill-opacity=".3" stroke="${o.col}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+    /* wall wash: the part of the wall the beam reaches */
+    const hit = rayHit(o.fx, o.fy, o.ang), wlen = Math.min(2 * hit.d * Math.tan(half), 3.2 * S);
+    const tgx = hit.wall === "t" || hit.wall === "b" ? 1 : 0, tgy = tgx ? 0 : 1;
+    g += `<line x1="${r1(hit.x - tgx * wlen / 2)}" y1="${r1(hit.y - tgy * wlen / 2)}" x2="${r1(hit.x + tgx * wlen / 2)}" y2="${r1(hit.y + tgy * wlen / 2)}" stroke="${o.col}" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/>`;
+  });
+  g += `</g>`;
+  /* axis line and throw distance */
+  fxs.forEach(o => {
+    if(o.ty === "flag" || o.spread === 0) return;
+    const mxp = (o.fx + o.tx) / 2, myp = (o.fy + o.ty2) / 2, dm = Math.hypot(FIXTURES[o.i].x - (FIXTURES[o.i].aim || SUBJECT).x, FIXTURES[o.i].y - (FIXTURES[o.i].aim || SUBJECT).y);
+    g += `<line x1="${r1(o.fx + Math.cos(o.ang) * 14)}" y1="${r1(o.fy + Math.sin(o.ang) * 14)}" x2="${r1(o.tx)}" y2="${r1(o.ty2)}" stroke="${o.col}" stroke-opacity=".9" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+    g += `<text x="${r1(mxp)}" y="${r1(myp - 4)}" text-anchor="middle" ${MM} font-size="9.5" fill="${C.ink}" stroke="${C.floor}" stroke-width="3" paint-order="stroke">${dm.toFixed(1)} m</text>`;
+  });
+  /* cameras */
+  const camCol = "#43b5e8", cams = CAMERAS.map((c, ci) => {
+    const cx2 = px(c.x), cy2 = py(c.y), aim = c.aim || SUBJECT, a = Math.atan2(py(aim.y) - cy2, px(aim.x) - cx2), half = c.fov / 2 * Math.PI / 180, reach = Math.max(ROOM.w, ROOM.d) * S * 1.5;
+    return {c, ci, cx2, cy2, a, half, reach};
+  });
+  g += `<g clip-path="url(#${pid}-rm)">`;
+  cams.forEach(o => {
+    const act = o.ci === activeCam, pts = [[o.cx2, o.cy2], [o.cx2 + Math.cos(o.a - o.half) * o.reach, o.cy2 + Math.sin(o.a - o.half) * o.reach], [o.cx2 + Math.cos(o.a + o.half) * o.reach, o.cy2 + Math.sin(o.a + o.half) * o.reach]];
+    g += `<linearGradient id="${pid}-c${o.ci}" gradientUnits="userSpaceOnUse" x1="${r1(o.cx2)}" y1="${r1(o.cy2)}" x2="${r1(o.cx2 + Math.cos(o.a) * o.reach)}" y2="${r1(o.cy2 + Math.sin(o.a) * o.reach)}"><stop offset="0" stop-color="${camCol}" stop-opacity="${act ? .34 : .16}"/><stop offset="1" stop-color="${camCol}" stop-opacity=".03"/></linearGradient><polygon points="${pts.map(q => r1(q[0]) + "," + r1(q[1])).join(" ")}" fill="url(#${pid}-c${o.ci})" stroke="${camCol}" stroke-opacity="${act ? .8 : .4}" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+  });
+  g += `</g>`;
+  /* subject */
+  const sCam = cams[Math.min(activeCam, cams.length - 1)] || cams[0];
+  g += person9(sub.x, sub.y, Math.atan2(sCam.cy2 - sub.y, sCam.cx2 - sub.x) + Math.PI, dark);
+  /* video: the shot markers and movement arrows of the camera path, unchanged */
+  if(pm) g += pathSVG(pid, mk);
+  /* icons */
+  fxs.forEach(o => { g += icon(o.ty, o.fx, o.fy, o.ty === "bounce" || o.ty === "flag" || o.ty === "window" ? o.ang + Math.PI / 2 : o.ang, o.col, dark); });
+  cams.forEach(o => { g += camIcon9(o.cx2, o.cy2, o.a, camCol); });
+  /* dimension lines */
+  const dimY = y1 + W8 + 15, dimX = x0 - W8 - 15, tick = (x, y, v) => v ? `<line x1="${r1(x)}" y1="${r1(y - 4)}" x2="${r1(x)}" y2="${r1(y + 4)}" stroke="${C.dim}"/>` : `<line x1="${r1(x - 4)}" y1="${r1(y)}" x2="${r1(x + 4)}" y2="${r1(y)}" stroke="${C.dim}"/>`;
+  g += `<line x1="${r1(x0)}" y1="${r1(dimY)}" x2="${r1(x1)}" y2="${r1(dimY)}" stroke="${C.dim}"/>${tick(x0, dimY, 1)}${tick(x1, dimY, 1)}<text x="${r1(cx)}" y="${r1(dimY + 13)}" text-anchor="middle" ${MM} font-size="10.5" fill="${C.dim}">${ROOM.w.toFixed(1)} m</text>`;
+  g += `<line x1="${r1(dimX)}" y1="${r1(y0)}" x2="${r1(dimX)}" y2="${r1(y1)}" stroke="${C.dim}"/>${tick(dimX, y0, 0)}${tick(dimX, y1, 0)}<text transform="translate(${r1(dimX - 5)} ${r1((y0 + y1) / 2)}) rotate(-90)" text-anchor="middle" ${MM} font-size="10.5" fill="${C.dim}">${ROOM.d.toFixed(1)} m</text>`;
+  /* labels as chips, placed to avoid each other and the icons */
+  const boxes = [], hit = (a, b) => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
+  const obst = [];
+  fxs.forEach(o => obst.push({x:o.fx - 14, y:o.fy - 14, w:28, h:28}));
+  cams.forEach(o => obst.push({x:o.cx2 - 14, y:o.cy2 - 18, w:28, h:34}));
+  obst.push({x:sub.x - 14, y:sub.y - 12, w:28, h:24});
+  const chips = [];
+  const lbl = (ax, ay, badge, bcol, l1, l2, l3) => {
+    const lines = [l1, l2, l3].filter(Boolean), widths = lines.map((s, k) => (k === 0 ? 6.5 : 6.1) * String(s).length), w = Math.max(60, Math.max.apply(null, widths) + 34), h = 8 + lines.length * 13 + (lines.length > 1 ? 2 : 0);
+    const cand = [[16, -h / 2], [-w - 16, -h / 2], [-w / 2, -h - 16], [-w / 2, 16], [16, -h - 10], [-w - 16, -h - 10], [16, 12], [-w - 16, 12], [20, -h / 2 - 22], [-w - 20, -h / 2 + 22]];
+    let best = null;
+    cand.forEach(c => { const b = {x:ax + c[0], y:ay + c[1], w, h}; let sc = 0; if(b.x < 2) sc += 1000 + (2 - b.x); if(b.y < 2) sc += 1000 + (2 - b.y); if(b.x + b.w > VW - 2) sc += 1000 + (b.x + b.w - VW + 2); if(b.y + b.h > VH - 2) sc += 1000 + (b.y + b.h - VH + 2); boxes.forEach(q => { if(hit(b, q)) sc += 400; }); obst.forEach(q => { if(hit(b, q)) sc += 250; }); const nm = Math.hypot(b.x + b.w / 2 - ax, b.y + b.h / 2 - ay); sc += nm * .1; if(!best || sc < best.sc) best = {b, sc}; });
+    boxes.push(best.b); chips.push({b:best.b, badge, bcol, lines});
+  };
+  fxs.forEach(o => {
+    const f = o.f, r = A.picks[o.i], lt = o.ty, gx = gear9().rows[o.i];
+    const rc = RC9[f.role.en] || "#e8a33d";
+    const nm = shortTxt(L(gx.name), 24), spec = [wTxt(gx), f.cct != null ? kText(f.cct) : ""].filter(Boolean).join(" · ") || typeName(lt);
+    lbl(o.fx, o.fy, L(f.letter), rc, nm, spec, "↕ " + (f.h != null ? f.h.toFixed(1) : "?") + " m · " + gx.dist.toFixed(1) + " m");
+  });
+  cams.forEach(o => { const nm = camTxt(o.c); lbl(o.cx2, o.cy2, o.c.id, camCol, T2("كاميرا ", "Camera ") + o.c.id + (nm ? " · " + shortTxt(nm, 22) : ""), Math.round(o.c.fov) + "° " + T2("زاوية", "FOV"), o.c.role ? shortTxt(L(o.c.role), 26) : ""); });
+  lbl(sub.x, sub.y, "", C.ink, shortTxt(L(SUBJECT.label), 24), "", "");
+  chips.forEach(c => {
+    const b = c.b, bx = lang === "ar" ? b.x + b.w - 14 : b.x + 14, tx = lang === "ar" ? b.x + b.w - 28 : b.x + 28, an = lang === "ar" ? "end" : "start";
+    g += `<rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" rx="8" fill="${C.chip}" fill-opacity=".94" stroke="${C.chipLine}"/>`;
+    if(c.badge) g += `<circle cx="${r1(bx)}" cy="${r1(b.y + 14)}" r="8" fill="${c.bcol}"/><text x="${r1(bx)}" y="${r1(b.y + 17.5)}" text-anchor="middle" ${MM} font-size="10" font-weight="700" fill="#0e1013">${esc(c.badge)}</text>`;
+    c.lines.forEach((s, k) => { g += `<text x="${r1(c.badge ? tx : (lang === "ar" ? b.x + b.w - 8 : b.x + 8))}" y="${r1(b.y + 17 + k * 13)}" text-anchor="${an}" ${k === 0 ? FF : MM} font-size="${k === 0 ? 11 : 9.5}" font-weight="${k === 0 ? 600 : 500}" fill="${k === 0 ? C.ink : C.dim}">${esc(k === 0 ? bidi(s) : s)}</text>`; });
+  });
+  /* aim handles: drag the end of a beam to point the light */
+  let handles = "";
+  if(elId === "plan"){
+    const orig = host.querySelector(".plan-edit-handles");
+    handles = orig ? orig.outerHTML : "";
+    handles = handles.replace("</g>", fxs.filter(o => o.ty !== "flag" && o.spread !== 0).map(o => `<circle class="edit-handle rot" data-edit="fixrot" data-index="${o.i}" cx="${r1(o.fx + Math.cos(o.ang) * Math.max(34, Math.min(o.D * .55, o.D - 30)))}" cy="${r1(o.fy + Math.sin(o.ang) * Math.max(34, Math.min(o.D * .55, o.D - 30)))}" r="10"/>`).join("") + "</g>");
+  }
+  host.innerHTML = `<svg viewBox="0 0 ${r1(VW)} ${r1(VH)}" role="img" aria-label="${esc(pm ? t("planAriaV")(FIXTURES.length, PATH.length) : t("planAria")(FIXTURES.length))}">${g}${handles}</svg>`;
+}
+const _bp = buildPlan;
+buildPlan = function(elId, pid){
+  elId = elId || "plan"; pid = pid || "pl";
+  _bp(elId, pid);                       /* the old drawing also keeps the camera chips, handles and every side effect alive */
+  try{ build9(elId, pid); }catch(e){ console.warn("plan9", e); }
+};
+window.__build9 = build9;
+
+/* legend in the same visual language */
+const _bl = buildLegend;
+buildLegend = function(elId){
+  _bl(elId);
+  try{
+    const dark = true, mini = inner => `<svg viewBox="0 0 36 36" aria-hidden="true">${inner}</svg>`, col = "#e8a33d";
+    const rows = [
+      [mini(`<rect x="3" y="3" width="30" height="30" fill="none" stroke="#98a2b3" stroke-width="5"/>`), T2("الحيطان", "Walls"), T2("الحيطة الغامقة السميكة هي حدود الأوضة. الفتحة الزرقا هي الشباك.", "The thick band is the room wall. The blue gap is the window.")],
+      [mini(icon("panel", 14, 18, 0, col, true) + `<polygon points="21,18 34,6 34,30" fill="${col}" fill-opacity=".4"/>`), T2("مصدر ضوء وشعاعه", "Light and its beam"), T2("الأيقونة بتقولك نوع الوحدة، والشعاع بيبيّن الاتجاه والانتشار ولونه من درجة اللون.", "The icon shows the type of unit; the beam shows direction and spread, tinted by colour temperature.")],
+      [mini(`<ellipse cx="18" cy="18" rx="12" ry="7" fill="${col}" fill-opacity=".3" stroke="${col}" stroke-dasharray="2 3"/>`), T2("بقعة الضوء على الأرض", "Floor projection"), T2("المكان اللي الشعاع بيقع عليه عند الشخص، وخط متقطع بالمسافة بالمتر.", "Where the beam lands on the subject, with the throw distance in metres.")],
+      [mini(`<line x1="4" y1="30" x2="32" y2="30" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`), T2("غسيل الحيطة", "Wall wash"), T2("الجزء من الحيطة اللي الضوء بيوصله.", "The part of the wall the light reaches.")],
+      [mini(camIcon9(18, 22, -Math.PI / 2, "#43b5e8") + `<polygon points="18,12 6,2 30,2" fill="#43b5e8" fill-opacity=".3"/>`), T2("الكاميرا وزاوية الرؤية", "Camera and field of view"), T2("الكاميرا بإسم الجسم والعدسة، والمخروط هو الكادر.", "Camera with body and lens, and the cone is the frame.")],
+      [mini(person9(18, 18, Math.PI / 2, true)), T2("الشخص", "Subject"), T2("بيبص ناحية الكاميرا.", "Faces the camera.")],
+      [mini(`<rect x="2" y="9" width="32" height="18" rx="5" fill="#1d222a" stroke="#343b47"/><circle cx="10" cy="18" r="4.5" fill="${col}"/>`), T2("بطاقة المصدر", "Fixture tag"), T2("الاسم، القدرة بالواط، درجة اللون، الارتفاع، والمسافة من الشخص.", "Name, power in watts, colour temperature, height and distance from the subject.")]
+    ];
+    const el = document.getElementById(elId || "legend"); if(!el) return;
+    const keep = pathOn() ? Array.from(el.querySelectorAll("li")).slice(0, 3).map(x => x.outerHTML).join("") : "";
+    el.innerHTML = keep + rows.filter((r, k) => !(pathOn() && k === 4)).map(r => `<li>${r[0]}<span><b>${esc(r[1])}</b>${esc(t("sep"))}${esc(r[2])}</span></li>`).join("");
+  }catch(e){}
+};
+
+/* ---- gear list under the plan, in the Final brief and the exports ---- */
+function gearHTML(){
+  const G = gear9();
+  const rows = G.rows.map(r => {
+    const chips = [r.w != null || r.ws != null ? wTxt(r) : "— W", r.cct != null ? kText(r.cct) : "", "↕ " + (r.h != null ? r.h.toFixed(1) : "?") + " m", "↔ " + r.dist.toFixed(1) + " m"].filter(Boolean);
+    return `<li class="g9r"><span class="g9b" style="background:${RC9[r.role.en] || "#e8a33d"}">${esc(L(r.letter))}</span><div class="g9m"><b>${esc(L(r.role))}</b><span class="g9s">${esc(L(r.name))}${r.lib ? "" : " · " + esc(T2("اقتراح", "suggestion"))}</span><div class="g9k">${chips.map(c => `<bdi dir="ltr" class="g9p">${esc(c)}</bdi>`).join("")}</div></div></li>`;
+  }).join("");
+  const cams = G.cams.map(c => `<li class="g9r"><span class="g9b" style="background:#43b5e8">${esc(c.id)}</span><div class="g9m"><b>${esc(T2("كاميرا", "Camera"))}</b><span class="g9s">${esc(c.name || T2("من غير معدة محددة", "no gear assigned"))}</span><div class="g9k"><bdi dir="ltr" class="g9p">${Math.round(c.fov)}°</bdi></div></div></li>`).join("");
+  const amps = G.totalW ? (G.totalW / 220).toFixed(1) : null;
+  return `<ul class="g9l">${rows}${cams}</ul>
+  <p class="note g9t">${G.totalW ? esc(T2("الإجمالي ≈ " + G.totalW + " واط ≈ " + amps + " أمبير على 220 فولت", "Total ≈ " + G.totalW + " W ≈ " + amps + " A at 220 V")) : esc(T2("القدرة مش معروفة لمعدات بتاعتك لسه.", "No power figures known for this setup yet."))}${G.unknown ? esc(T2(" (" + G.unknown + " وحدة من غير قدرة منشورة)", " (" + G.unknown + " unit(s) without a published figure)")) : ""}</p>
+  ${G.mods.length ? `<p class="note g9t">${esc(T2("إكسسوارات في مكتبتك: ", "Modifiers in your library: "))}${esc(G.mods.join(", "))}</p>` : ""}
+  <p class="note g9t">${esc(T2("القدرات من مواصفات الشركات المصنّعة (أقصى سحب). راجعها في اللوكيشن.", "Power figures are the manufacturers' published maximum draw. Verify on set."))}</p>`;
+}
+function renderGear9(){
+  const box = byId("gear9"); if(!box) return;
+  const h = byId("h-gear9"); if(h) h.textContent = T2("قايمة المعدات", "Gear list");
+  box.innerHTML = gearHTML();
+}
+{ const _bs = buildSummary; buildSummary = function(elId){ _bs(elId); try{ if(!elId || elId === "summary") renderGear9(); }catch(e){} }; }
+{ const _al = applyLang; applyLang = function(){ _al(); try{ renderGear9(); }catch(e){} }; }
+{ const _fs = fbSections; fbSections = function(){
+  const S = _fs();
+  try{ const G = gear9(); if(G.rows.length || G.cams.length){
+    const rows = G.rows.map(r => [L(r.letter) + " · " + L(r.role), [L(r.name) + (r.lib ? "" : " (" + T2("اقتراح", "suggestion") + ")"), wTxt(r), r.cct != null ? kText(r.cct) : "", "h " + (r.h != null ? r.h.toFixed(1) : "?") + " m", r.dist.toFixed(1) + " m " + T2("من الشخص", "from subject")].filter(Boolean).join(" · ")]);
+    G.cams.forEach(c => rows.push([T2("كاميرا ", "Camera ") + c.id, [c.name, Math.round(c.fov) + "°"].filter(Boolean).join(" · ")]));
+    if(G.totalW) rows.push([T2("الإجمالي", "Total"), "≈ " + G.totalW + " W ≈ " + (G.totalW / 220).toFixed(1) + " A @ 220 V"]);
+    const at = S.findIndex(z => z.h === T2("خطة الإضاءة", "Lighting plan")); S.splice(at >= 0 ? at + 1 : S.length, 0, {h:T2("قايمة المعدات", "Gear list"), rows});
+  } }catch(e){}
+  return S; }; }
+window.__gearHTML9 = gearHTML;
+try{ buildPlan(); buildLegend(); renderGear9(); }catch(e){}
+})();
+
 </script>
 </body>
 </html>
