@@ -7496,7 +7496,7 @@ const YEAR = "2026", AUTHOR = "Abanoub Malack";
 const mono = n => `<svg class="mono9" width="${n}" height="${n}" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 35 L21 13 L24 13 L33 35 M15.5 28 H29.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function aboutBody(){
   const link = ABOUT_LINK && /^https?:\/\//i.test(ABOUT_LINK) ? `<a href="${esc(ABOUT_LINK)}" target="_blank" rel="noopener noreferrer">${esc(ABOUT_LINK)}</a>` : `<span class="ab9-ph">${esc(T2("[ضيف هنا رابط التواصل أو البورتفوليو]", "[Add your contact or portfolio link here]"))}</span>`;
-  return `<div class="ab9-plate">${mono(64)}<div class="ab9-role">${esc(T2("تصميم وبناء", "DESIGNED AND BUILT BY"))}</div><h2 id="ab9-h" class="ab9-name" dir="ltr">ABANOUB<br>MALACK</h2><div class="ab9-rule"></div><div class="ab9-yr" dir="ltr">Scene Brief · ${YEAR}</div></div>
+  return `<div class="ab9-plate">${mono(64)}<div class="ab9-role">${"DESIGNED AND BUILT BY"}</div><h2 id="ab9-h" class="ab9-name" dir="ltr">ABANOUB<br>MALACK</h2><div class="ab9-rule"></div><div class="ab9-yr" dir="ltr">Scene Brief · ${YEAR}</div></div>
   <h3 class="ab9-sub">${esc(T2("عن الأداة", "About this tool"))}</h3>
   <p>${esc(T2("Scene Brief أداة ما قبل الإنتاج للتصوير السينمائي: بتحلل صورة أو فيديو لمكان التصوير وتطلّع بريف جاهز للمخرج: إضاءة، كاميرات وعدسات، تقنيات تصوير، لقطات ومراجع. بالعربي والإنجليزي.", "Scene Brief is a cinematography pre-production tool. It reads a photo or video of a location and builds a director-ready brief: lighting, cameras and lenses, camera techniques, shots and references. In Arabic and English."))}</p>
   <dl class="ab9-dl"><dt>${esc(T2("تواصل", "Contact"))}</dt><dd>${link}</dd></dl>
@@ -7505,7 +7505,7 @@ function aboutBody(){
 }
 function render(){
   const f = byId("copyright9"); if(!f) return;
-  f.innerHTML = `<button type="button" class="sig9" id="ab9-open" aria-label="${esc(T2("عن الأداة وصانعها", "About this tool and its maker"))}">${mono(30)}<span class="sig9-t"><span class="sig9-a">${esc(T2("تصميم وبناء", "DESIGNED AND BUILT BY"))}</span><span class="sig9-n" dir="ltr">ABANOUB MALACK</span></span></button><span class="sig9-c" dir="ltr">© ${YEAR} ${AUTHOR}</span>`;
+  f.innerHTML = `<button type="button" class="sig9" id="ab9-open" aria-label="${esc(T2("عن الأداة وصانعها", "About this tool and its maker"))}">${mono(30)}<span class="sig9-t"><span class="sig9-a">${"DESIGNED AND BUILT BY"}</span><span class="sig9-n" dir="ltr">ABANOUB MALACK</span></span></button><span class="sig9-c" dir="ltr">© ${YEAR} ${AUTHOR}</span>`;
   const m = byId("about9"); if(m){ m.querySelector(".ab9-card").innerHTML = aboutBody(); }
 }
 function open(){ const m = byId("about9"); m.hidden = false; document.body.classList.add("ab9-on"); const b = byId("ab9-close"); if(b) b.focus(); }
