@@ -226,7 +226,7 @@ html[lang=ar] .sh{letter-spacing:0}
 .ab9-yr{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.22em;color:var(--text-dim)}
 .ab9-sub{margin:20px 0 6px;font-size:var(--t14);color:var(--accent)}
 .ab9-card p{line-height:1.8;margin:6px 0}.ab9-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0}.ab9-dl dt{color:var(--text-dim)}.ab9-dl dd{margin:0;overflow-wrap:anywhere}
-.ab9-ph{color:var(--text-dim);font-style:italic}.ab9-c{color:var(--text-dim);font-size:var(--t12)}.ab9-card a{color:var(--accent)}.ab9-card .btn{margin-top:10px;width:100%}
+.ab9-ph{color:var(--text-dim);font-style:italic}.ab9-c{color:var(--text-dim);font-size:var(--t12)}.ab9-card a{color:var(--accent)}.ab9-mail{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;font-size:14px;font-weight:600;overflow-wrap:anywhere;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}.ab9-card .btn{margin-top:10px;width:100%}
 @media print{.ab9,.copy9{display:none!important}}
 .techd{margin-top:6px}.techd summary{cursor:pointer;color:var(--text-dim);font-size:var(--t12)}.techd .tech{margin:6px 0 0;font-size:11px;color:var(--text-dim);overflow-wrap:anywhere}
 .tabwrap9{position:relative}
@@ -7526,11 +7526,14 @@ try{ renderTech(); }catch(e){}
 <script id="js10">
 /* ===== test10-in-test9: authorship. © 2026 Abanoub Malack ===== */
 (function(){
+const ABOUT_EMAIL = "abanoubmalack212@gmail.com";
 const ABOUT_LINK = "";   // Abanoub: put your portfolio or contact link between the quotes, e.g. "https://your-site.example"
 const YEAR = "2026", AUTHOR = "Abanoub Malack";
 const mono = n => `<svg class="mono9" width="${n}" height="${n}" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 35 L21 13 L24 13 L33 35 M15.5 28 H29.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function aboutBody(){
-  const link = ABOUT_LINK && /^https?:\/\//i.test(ABOUT_LINK) ? `<a href="${esc(ABOUT_LINK)}" target="_blank" rel="noopener noreferrer">${esc(ABOUT_LINK)}</a>` : `<span class="ab9-ph">${esc(T2("[ضيف هنا رابط التواصل أو البورتفوليو]", "[Add your contact or portfolio link here]"))}</span>`;
+  const mail = `<a class="ab9-mail" dir="ltr" href="mailto:${esc(ABOUT_EMAIL)}">${esc(ABOUT_EMAIL)}</a>`;
+  const link0 = ABOUT_LINK && /^https?:\/\//i.test(ABOUT_LINK) ? `<a href="${esc(ABOUT_LINK)}" target="_blank" rel="noopener noreferrer">${esc(ABOUT_LINK)}</a>` : "";
+  const link = mail + (link0 ? "<br>" + link0 : "");
   return `<div class="ab9-plate">${mono(64)}<div class="ab9-role">${"DESIGNED AND BUILT BY"}</div><h2 id="ab9-h" class="ab9-name" dir="ltr">ABANOUB<br>MALACK</h2><div class="ab9-rule"></div><div class="ab9-yr" dir="ltr">Scene Brief · ${YEAR}</div></div>
   <h3 class="ab9-sub">${esc(T2("عن الأداة", "About this tool"))}</h3>
   <p>${esc(T2("Scene Brief أداة ما قبل الإنتاج للتصوير السينمائي: بتحلل صورة أو فيديو لمكان التصوير وتطلّع بريف جاهز للمخرج: إضاءة، كاميرات وعدسات، تقنيات تصوير، لقطات ومراجع. بالعربي والإنجليزي.", "Scene Brief is a cinematography pre-production tool. It reads a photo or video of a location and builds a director-ready brief: lighting, cameras and lenses, camera techniques, shots and references. In Arabic and English."))}</p>
