@@ -5672,9 +5672,8 @@ async function mbBuild(){
 
 /* --- E. test banner back --- */
 function badgeTest(){
-  let b = byId("test-badge");
-  if(!b){ b = xel("div", "test-badge"); b.id = "test-badge"; b.setAttribute("role", "note"); document.body.insertBefore(b, document.body.firstChild); }
-  b.textContent = t("testBadge");
+  /* final version: no "test copy" banner */
+  const old = byId("test-badge"); if(old) old.remove();
 }
 badgeTest(); tpLabels(); mbLabels();
 
