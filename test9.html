@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161a"><link rel="manifest" href="./manifest.webmanifest">
+<meta name="author" content="Abanoub Malack"><meta name="copyright" content="© 2026 Abanoub Malack"><meta name="application-name" content="Scene Brief by Abanoub Malack">
+<!-- Scene Brief. Designed and built by Abanoub Malack, 2026. © 2026 Abanoub Malack. -->
 <title>Scene Brief v15 — Refs browser, light readout, shot references</title>
 <script>try{if(localStorage.getItem("scene-brief-lang")==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr";}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,6 +209,25 @@ html[lang=ar] .sh{letter-spacing:0}
 .row{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;margin-top:var(--s5)}
 #status,#rev-save-status{color:var(--ink-dim);font-size:var(--t14)}
 .lr{display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-top:1px solid var(--paper-line);font-size:var(--t14)}
+.copy9{margin:0 auto var(--s6);padding:18px var(--s4) 0;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;max-width:70ch}
+.copy9::before{content:"";width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);position:absolute;top:0}
+.sig9{display:inline-flex;align-items:center;gap:12px;background:none;border:1px solid var(--line);border-radius:14px;padding:8px 16px 8px 12px;color:var(--accent);cursor:pointer;font:inherit;transition:border-color .2s,background .2s}
+.sig9:hover,.sig9:focus-visible{border-color:var(--accent);background:rgba(233,168,60,.07)}
+.sig9-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start}
+.sig9-a{font-size:10px;letter-spacing:.2em;color:var(--text-dim);font-family:"IBM Plex Mono",monospace}
+.sig9-n{font-size:13px;letter-spacing:.3em;font-weight:600;color:var(--text);font-family:"IBM Plex Mono",monospace}
+.sig9-c{font-size:11px;color:var(--text-dim);letter-spacing:.06em;font-family:"IBM Plex Mono",monospace;opacity:.8}
+.ab9{position:fixed;inset:0;z-index:300;background:rgba(8,9,11,.78);display:grid;place-items:center;padding:16px}.ab9[hidden]{display:none}
+.ab9-card{background:linear-gradient(180deg,#1f2229,#181a1f);color:var(--text);border:1px solid var(--line);border-radius:22px;max-width:460px;width:100%;padding:28px 24px 24px;max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.ab9-plate{text-align:center;color:var(--accent);display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:6px}
+.ab9-role{font:500 10px "IBM Plex Mono",monospace;letter-spacing:.28em;color:var(--text-dim)}
+.ab9-card .ab9-name{margin:0;font:600 28px/1.15 "IBM Plex Mono",monospace;letter-spacing:.34em;color:var(--text);padding-inline-start:.34em}
+.ab9-rule{width:72px;height:2px;background:var(--accent);border-radius:2px;margin:4px 0}
+.ab9-yr{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.22em;color:var(--text-dim)}
+.ab9-sub{margin:20px 0 6px;font-size:var(--t14);color:var(--accent)}
+.ab9-card p{line-height:1.8;margin:6px 0}.ab9-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0}.ab9-dl dt{color:var(--text-dim)}.ab9-dl dd{margin:0;overflow-wrap:anywhere}
+.ab9-ph{color:var(--text-dim);font-style:italic}.ab9-c{color:var(--text-dim);font-size:var(--t12)}.ab9-card a{color:var(--accent)}.ab9-card .btn{margin-top:10px;width:100%}
+@media print{.ab9,.copy9{display:none!important}}
 .credits{margin:var(--s6) auto var(--s5);max-width:70ch;padding:0 var(--s4);text-align:center;font-size:var(--t12)}
 .lr:first-child{border-top:0}.lr .note{margin:2px 0 0}
 .lr img{width:56px;height:56px;object-fit:cover;border-radius:var(--r-input);border:1px solid var(--paper-line);flex:none}
@@ -1021,6 +1042,7 @@ html.rm-lock,html.rm-lock body{overflow:hidden}
       </section>
     </main>
     <footer class="credits note" id="credits" data-i18n="credits"></footer>
+    <div class="copy9" id="copyright9"></div>
   </div>
 
   <div class="tabpanel" id="tab-shots" role="tabpanel" aria-labelledby="tb-shots" hidden>
@@ -7462,6 +7484,40 @@ function touch9(){ try{ autoDraft(); }catch(e){} try{ if(!byId("tab-final").hidd
   return res; }; }
 
 try{ renderTech(); }catch(e){}
+})();
+
+</script>
+<div class="ab9" id="about9" hidden role="dialog" aria-modal="true" aria-labelledby="ab9-h"><div class="ab9-card"></div></div>
+<script id="js10">
+/* ===== test10-in-test9: authorship. © 2026 Abanoub Malack ===== */
+(function(){
+const ABOUT_LINK = "";   // Abanoub: put your portfolio or contact link between the quotes, e.g. "https://your-site.example"
+const YEAR = "2026", AUTHOR = "Abanoub Malack";
+const mono = n => `<svg class="mono9" width="${n}" height="${n}" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 35 L21 13 L24 13 L33 35 M15.5 28 H29.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function aboutBody(){
+  const link = ABOUT_LINK && /^https?:\/\//i.test(ABOUT_LINK) ? `<a href="${esc(ABOUT_LINK)}" target="_blank" rel="noopener noreferrer">${esc(ABOUT_LINK)}</a>` : `<span class="ab9-ph">${esc(T2("[ضيف هنا رابط التواصل أو البورتفوليو]", "[Add your contact or portfolio link here]"))}</span>`;
+  return `<div class="ab9-plate">${mono(64)}<div class="ab9-role">${esc(T2("تصميم وبناء", "DESIGNED AND BUILT BY"))}</div><h2 id="ab9-h" class="ab9-name" dir="ltr">ABANOUB<br>MALACK</h2><div class="ab9-rule"></div><div class="ab9-yr" dir="ltr">Scene Brief · ${YEAR}</div></div>
+  <h3 class="ab9-sub">${esc(T2("عن الأداة", "About this tool"))}</h3>
+  <p>${esc(T2("Scene Brief أداة ما قبل الإنتاج للتصوير السينمائي: بتحلل صورة أو فيديو لمكان التصوير وتطلّع بريف جاهز للمخرج: إضاءة، كاميرات وعدسات، تقنيات تصوير، لقطات ومراجع. بالعربي والإنجليزي.", "Scene Brief is a cinematography pre-production tool. It reads a photo or video of a location and builds a director-ready brief: lighting, cameras and lenses, camera techniques, shots and references. In Arabic and English."))}</p>
+  <dl class="ab9-dl"><dt>${esc(T2("تواصل", "Contact"))}</dt><dd>${link}</dd></dl>
+  <p class="ab9-c">© ${YEAR} ${AUTHOR}. ${esc(T2("جميع الحقوق محفوظة.", "All rights reserved."))}</p>
+  <button type="button" class="btn primary" id="ab9-close">${esc(T2("تمام", "Close"))}</button>`;
+}
+function render(){
+  const f = byId("copyright9"); if(!f) return;
+  f.innerHTML = `<button type="button" class="sig9" id="ab9-open" aria-label="${esc(T2("عن الأداة وصانعها", "About this tool and its maker"))}">${mono(30)}<span class="sig9-t"><span class="sig9-a">${esc(T2("تصميم وبناء", "DESIGNED AND BUILT BY"))}</span><span class="sig9-n" dir="ltr">ABANOUB MALACK</span></span></button><span class="sig9-c" dir="ltr">© ${YEAR} ${AUTHOR}</span>`;
+  const m = byId("about9"); if(m){ m.querySelector(".ab9-card").innerHTML = aboutBody(); }
+}
+function open(){ const m = byId("about9"); m.hidden = false; document.body.classList.add("ab9-on"); const b = byId("ab9-close"); if(b) b.focus(); }
+function close(){ const m = byId("about9"); m.hidden = true; document.body.classList.remove("ab9-on"); const o = byId("ab9-open"); if(o) o.focus(); }
+document.addEventListener("click", e => {
+  if(e.target.closest && e.target.closest("#ab9-open")) return open();
+  if(e.target.closest && e.target.closest("#ab9-close")) return close();
+  if(e.target.id === "about9") close();
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !byId("about9").hidden) close(); });
+{ const _al = applyLang; applyLang = function(){ _al(); try{ render(); }catch(e){} }; }
+render();
 })();
 
 </script>
