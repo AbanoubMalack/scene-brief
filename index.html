@@ -2552,7 +2552,7 @@ async function callModelOnce(parts, schemaPrompt, opts){
   let tok = await freshToken(false);
   if(!tok) throw new ModelError(MSG.auth, "No session");
   const doFetch = async t => {
-    const ctl = new AbortController(), timeout = setTimeout(() => ctl.abort(), hasVideo ? 180000 : 90000);
+    const ctl = new AbortController(), timeout = setTimeout(() => ctl.abort(), hasVideo ? 300000 : 240000);
     try{return await fetch(SUPABASE_URL + "/functions/v1/analyze",
       {method:"POST", signal:ctl.signal, headers:{"Content-Type":"application/json", "apikey":SUPABASE_KEY, "Authorization":"Bearer " + t}, body:JSON.stringify({prompt:schemaPrompt, parts:parts})});}
     finally{clearTimeout(timeout);}
